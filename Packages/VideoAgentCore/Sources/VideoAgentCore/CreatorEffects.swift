@@ -1,5 +1,5 @@
 // Timeline effect block model and extensible effect catalog interface.
-// No creator effect templates are bundled (`all` is empty): a block's kind is looked up among VideoEffects.
+// Standalone builds ship with no bundled effect templates; host applications may register catalogs via CoreExtensions.
 import Foundation
 import CoreGraphics
 import CoreImage
@@ -50,7 +50,7 @@ extension EditDocument {
     }
     public static let overlayPrefix = "overlay:"
     public static func playsOnAnOverlay(_ kind: String) -> Bool { VideoEffects.drawn(kind) && !heldByReading.contains(kind) && !PersonEffects.follows(kind) }
-    public static let heldByReading: Set<String> = []
+    public static var heldByReading: Set<String> { CoreExtensions.effects.heldByReading }
   }
 }
 
@@ -83,19 +83,38 @@ public enum CreatorEffects {
     public let sliders: [Slider]?
     public let hidden: Bool?
     public let length: Double?
+    public let pack: Bool?
+
+    public init(
+      id: String, name: String, category: String, summary: String,
+      words: [String]? = nil, defaults: [String: String] = [:], looks: [String] = [],
+      images: Bool = false, sliders: [Slider]? = nil, hidden: Bool? = nil,
+      length: Double? = nil, pack: Bool? = nil
+    ) {
+      self.id = id; self.name = name; self.category = category; self.summary = summary
+      self.words = words; self.defaults = defaults; self.looks = looks
+      self.images = images; self.sliders = sliders; self.hidden = hidden
+      self.length = length; self.pack = pack
+    }
+
     public func effect(from: Double = 0, to: Double = 4) -> EditDocument.CreatorEffect {
       .init(kind: id, from: from, to: to, options: defaults)
     }
   }
 
-  public static let all: [Template] = []
-  public static let offered: [Template] = []
-  public static let replaced: [String: String] = [:]
+  public static var all: [Template] { CoreExtensions.effects.creatorAll }
+  public static var offered: [Template] { VideoEffects.all.filter { $0.hidden != true } + all }
+  public static var replaced: [String: String] { CoreExtensions.effects.creatorReplaced }
+
   public static func current(_ ids: [String]) -> [String] {
     var seen = Set<String>()
     return ids.map { replaced[$0] ?? $0 }.filter { seen.insert($0).inserted }
   }
-  public static func template(_ id: String) -> Template? { VideoEffects.template(id) }
+
+  public static func template(_ id: String) -> Template? {
+    CoreExtensions.creatorTemplate(id) ?? VideoEffects.template(id)
+  }
+
   public static func searchItem(_ t: Template) -> LibrarySearch.Item { .init(name: t.name, category: t.category, words: t.words ?? []) }
   public static let limit = 100
   public static let limitMessage = "Use up to \(limit) effects in one video."
@@ -103,19 +122,25 @@ public enum CreatorEffects {
   public static func validate(_ effects: [EditDocument.CreatorEffect], duration: Double, media: Set<String>) throws {
     guard effects.count <= limit else { throw RenderError(limitMessage) }
     guard Set(effects.map(\.id)).count == effects.count else { throw RenderError("Effect identifiers must be unique.") }
+    let hasCatalog = !all.isEmpty || !VideoEffects.all.isEmpty
     for e in effects {
       guard !e.id.isEmpty, e.id.count <= 100 else { throw RenderError("Each effect needs an identifier of up to 100 characters.") }
+      if hasCatalog {
+        guard template(e.kind) != nil else { throw RenderError("Update VidAgent to render the \(e.kind) effect.") }
+      }
       guard e.from.isFinite, e.to.isFinite, e.from >= 0, e.to > e.from, e.to <= duration + 0.05 else { throw RenderError("The effect's start and end must be inside the video.") }
       guard e.images.count <= 12, e.images.allSatisfy(media.contains) else { throw RenderError("An effect's image is missing. Choose its media again.") }
       guard e.options.count <= 40, e.options.allSatisfy({ $0.key.count <= 40 && $0.value.count <= 2000 }) else { throw RenderError("The effect settings are too long.") }
     }
   }
 
-  static let registerFonts: Void = ()
+  public static var registerFonts: Void { CoreExtensions.effects.registerFonts() }
 }
 
 extension Renderer {
-  public func prepareEffects(from a: Double, to b: Double) async {}
+  public func prepareEffects(from a: Double, to b: Double) async {
+    try? await prepareCreatorEffects(from: a, to: b, scale: 0.5)
+  }
 
   public func effectActive(_ t: Double, among ids: Set<String>? = nil) -> Bool {
     doc.creatorEffects.contains { t >= $0.from && t < $0.to && ids?.contains($0.id) != false && $0.overlayID == nil }
@@ -134,7 +159,9 @@ extension Renderer {
     let scale = image.extent.width / Double(max(1, doc.format.width))
     var out = image
     for e in over {
+      let before = out
       out = videoEffect(e, on: out, t: t, scale: scale).cropped(to: image.extent)
+      if fillsSeeThrough(e) { out = Self.keptToShape(out, of: before) }
     }
     return Framing.heldInside(out, image.extent)
   }
@@ -155,11 +182,20 @@ extension Renderer {
     return (try? CIKernel.kernels(withMetalString: source))?.compactMap { $0 as? CIColorKernel }.first
   }()
 
-  func prepareCreatorEffects(from a: Double, to b: Double, scale: Double) async throws {}
+  func prepareCreatorEffects(from a: Double, to b: Double, scale: Double) async throws {
+    guard !doc.creatorEffects.isEmpty else { return }
+    try await CoreExtensions.effects.prepareCreatorEffects(self, a, b, scale)
+  }
 
-  func fillsSeeThrough(_ e: EditDocument.CreatorEffect) -> Bool { false }
+  public func fillsSeeThrough(_ e: EditDocument.CreatorEffect) -> Bool {
+    CoreExtensions.effects.fillsSeeThrough(self, e)
+  }
 
   func creatorEffects(_ image: CIImage, at time: Double, among ids: Set<String>? = nil, allVideos: Bool? = nil, overlay: String? = nil) throws -> CIImage {
+    if let custom = CoreExtensions.effects.renderCreatorEffects,
+       let rendered = try custom(self, image, time, ids, allVideos, overlay) {
+      return rendered
+    }
     let active = doc.creatorEffects.filter { e in
       guard time >= e.from && time < e.to && ids?.contains(e.id) != false else { return false }
       if let overlay { return e.overlayID == overlay && EditDocument.CreatorEffect.playsOnAnOverlay(e.kind) }

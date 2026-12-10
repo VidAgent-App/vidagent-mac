@@ -29,6 +29,7 @@ public enum RenderReports {
 
   public static func statusURL(project: URL) -> URL { project.appendingPathComponent("renders/render-status.json") }
   public static func errorURL(project: URL) -> URL { project.appendingPathComponent("renders/render-error.json") }
+  public static func editStatusURL(project: URL) -> URL { project.appendingPathComponent("edit-status.json") }
   static let errorPath = "renders/render-error.json"
 
   static let encoder: JSONEncoder = {
@@ -36,10 +37,24 @@ public enum RenderReports {
   }()
   public static let decoder: JSONDecoder = { let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d }()
 
+  public static func readStatus(project: URL) -> Status? {
+    (try? Data(contentsOf: statusURL(project: project))).flatMap { try? decoder.decode(Status.self, from: $0) }
+  }
+
   public static func write(_ s: Status, project: URL) {
     let url = statusURL(project: project)
     try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     if let d = try? encoder.encode(s) { try? d.write(to: url, options: .atomic) }
+  }
+
+  public static func markEditStatus(project: URL, render: State, reason: String? = nil, file: String? = nil, now: Date = Date()) {
+    let url = editStatusURL(project: project)
+    guard let d = try? Data(contentsOf: url), var o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return }
+    o["render"] = render.rawValue
+    o["renderAt"] = ISO8601DateFormatter().string(from: now)
+    o["renderReason"] = reason
+    o["renderFile"] = file
+    if let out = try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys]) { try? out.write(to: url, options: .atomic) }
   }
 
   /// Seconds left, from how long it's taken so far: none until it's 2% in and 2 s old (the first reused chunks and the
@@ -53,12 +68,14 @@ public enum RenderReports {
   /// A render waiting its turn (the AI still working, another render first).
   public static func queued(project: URL, now: Date = Date()) {
     write(Status(state: .queued, percent: 0, updated: now), project: project)
+    markEditStatus(project: project, render: .queued, now: now)
   }
 
   /// A render that finished: its file is the new version.
   public static func done(project: URL, file: String?, started: Date?, now: Date = Date()) {
     write(Status(state: .done, percent: 100, etaSeconds: 0, started: started, updated: now, file: file), project: project)
     try? FileManager.default.removeItem(at: errorURL(project: project))
+    markEditStatus(project: project, render: .done, file: file, now: now)
   }
 
   /// A render that stopped with an error: render-error.json gets the details when there are any (`failure`), the status
@@ -74,12 +91,17 @@ public enum RenderReports {
       try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys]).write(to: errorURL, options: .atomic)
     }
     write(Status(state: .failed, percent: percent, started: started, updated: now, reason: reason, error: errorPath), project: project)
+    markEditStatus(project: project, render: .failed, reason: reason, now: now)
   }
 
   /// A render that gave way (cancelled): it's started again, or another took its place.
   public static func stopped(project: URL, started: Date?, percent: Int?, now: Date = Date()) {
     write(Status(state: .stopped, percent: percent, started: started, updated: now), project: project)
+    markEditStatus(project: project, render: .stopped, now: now)
   }
+
+  /// Render status keys carried over when edit-status.json is rewritten for the same edit.
+  public static let editStatusKeys = ["render", "renderAt", "renderReason", "renderFile", "renderError"]
 }
 
 /// renders/render-status.json while a render goes: percent and time left, written at most once a second (and at once

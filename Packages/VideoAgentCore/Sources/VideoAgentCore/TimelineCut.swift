@@ -96,7 +96,7 @@ public struct TimelineCut: Equatable, Sendable {
     /// The transition at the cut into it (the timeline's Transitions), one set by hand or a generated one (`auto`),
     /// nil for none; and the edit's transition it was read from (its other fields come along).
     public var transition: CutTransition?
-    var transitionOrigin: Int?
+    public var transitionOrigin: Int?
     /// A piece pasted in (⌘V, TimelineCutCopy.swift), told apart from the piece it was copied from and from other pastes
     /// of it: what rides on its footage stays on it, and what rides on the original's stays there (timeMap). Not saved (a
     /// saved edit opened again tells its pieces apart by their places); its split halves and Duplicate's copy share it.
@@ -127,7 +127,7 @@ public struct TimelineCut: Equatable, Sendable {
     /// keep it.
     public var slot: Int? = nil
     /// Where the footage moments under it were when the cut was read (FootageKey), for what rides along.
-    var key = FootageKey()
+    public var key = FootageKey()
     /// Stable ephemeral identity carried across trims, moves, and edits while open (ignored by Equatable, not saved).
     public var token = ItemToken()
     /// The footage `g` seconds into it as it plays (its speed and curve aside): forwards from `a`, or reversed back from `b`.
@@ -289,15 +289,16 @@ public struct TimelineCut: Equatable, Sendable {
   /// on the timeline (texts, stickers, effects, sounds, B-roll) moves with its footage moment (timeMap), but Reverse keeps
   /// it where it is on the timeline, so the footage under it changes: each Reverse mirrors the moments in the piece's ends.
   /// Never saved, and no part of what the piece is (two pieces that differ only by it are equal).
-  struct FootageKey: Equatable, Sendable {
-    var sign = 1.0, shift = 0.0
-    static func == (_: Self, _: Self) -> Bool { true }
+  public struct FootageKey: Equatable, Sendable {
+    public var sign = 1.0, shift = 0.0
+    public init(sign: Double = 1.0, shift: Double = 0.0) { self.sign = sign; self.shift = shift }
+    public static func == (_: Self, _: Self) -> Bool { true }
     /// The moment now of `s` when the cut was read.
-    func now(_ s: Double) -> Double { sign * s + shift }
+    public func now(_ s: Double) -> Double { sign * s + shift }
     /// The moment when the cut was read of `s` now.
-    func then(_ s: Double) -> Double { (s - shift) / sign }
+    public func then(_ s: Double) -> Double { (s - shift) / sign }
     /// After a Reverse of footage `a`…`b`: the moment s now shows where a + b - s did.
-    func mirrored(a: Double, b: Double) -> FootageKey { FootageKey(sign: -sign, shift: a + b - shift) }
+    public func mirrored(a: Double, b: Double) -> FootageKey { FootageKey(sign: -sign, shift: a + b - shift) }
   }
 
   /// The overlay lane's row an overlay was put on, while the editor has the cut open. Not saved (opened again, the
@@ -357,7 +358,8 @@ public struct TimelineCut: Equatable, Sendable {
   /// Where an overlay was lifted from (ClipOverlayItem.lift): its place among the pieces then, how many pieces were left,
   /// and where the overlay started. Any two are equal, so it never makes two cuts differ.
   public struct LiftMark: Equatable, Sendable {
-    var place: Int?, pieces = 0, from = 0.0
+    public var place: Int?, pieces = 0, from = 0.0
+    public init(place: Int? = nil, pieces: Int = 0, from: Double = 0.0) { self.place = place; self.pieces = pieces; self.from = from }
     public static func == (a: Self, b: Self) -> Bool { true }
   }
 
@@ -556,7 +558,7 @@ public struct TimelineCut: Equatable, Sendable {
     /// Its timing cut to footage `x`…`y` of what `old` had (its own footage already moved there): a velocity effect keeps
     /// its beats where they are on the footage and its timing is made from them again, a curve is cut to the footage left
     /// (as a piece's trim and split: cutVelocity, cutCurve), so every frame left plays and looks as before.
-    mutating func cutTiming(from old: ClipOverlayItem, to x: Double, _ y: Double) {
+    public mutating func cutTiming(from old: ClipOverlayItem, to x: Double, _ y: Double) {
       guard old.b > old.a, y > x else { return }
       if let v = old.velocity {
         velocity = v.restricted(old.progress(x), old.progress(y))
@@ -815,7 +817,7 @@ public struct TimelineCut: Equatable, Sendable {
   /// Speed › Normal's (0.1x–100x).
   public static let rates = EditDocument.Piece.rates
 
-  public internal(set) var pieces: [Piece]
+  public var pieces: [Piece]
   /// The edit's width and height in pixels (EditDocument.Format): Auto reframe's ✓ changes it (setShape).
   public struct Shape: Equatable, Sendable {
     public var width: Int, height: Int
@@ -854,7 +856,7 @@ public struct TimelineCut: Equatable, Sendable {
   public internal(set) var overlays: [OverlayItem] = []
   /// The clip overlay lane (videos and photos laid over the main track: TimelineCutClipOverlays.swift), in the edit's
   /// order, back to front: a later one is drawn in front, and the lane shows it on a lower row (clipOverlayRows).
-  public internal(set) var clipOverlays: [ClipOverlayItem] = []
+  public var clipOverlays: [ClipOverlayItem] = []
   /// The effects lane (the edit's creatorEffects, the render's: TimelineCutEffects.swift), back to front.
   public internal(set) var creatorEffects: [EditDocument.CreatorEffect] = []
   /// The filter lane (the edit's filterBlocks: FilterBlocks.swift), back to front.
@@ -1217,7 +1219,7 @@ public struct TimelineCut: Equatable, Sendable {
     // video can hold before the part's own reader has them)
     (value as? [String: Any]).flatMap(EditSafety.data).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
   }
-  static func encode<T: Encodable>(_ value: T?) -> Any? {
+  public static func encode<T: Encodable>(_ value: T?) -> Any? {
     value.flatMap { try? JSONEncoder().encode($0) }.flatMap { try? JSONSerialization.jsonObject(with: $0) }
   }
 
@@ -1330,6 +1332,14 @@ public struct TimelineCut: Equatable, Sendable {
     pieces.insert(second, at: i + 1)
     // (an effect over the cut stays one block over both halves: it's on the effects lane, not the clip's)
     return true
+  }
+
+  public func pauseCut(at t: Double, speech: [String: SpeechCuts]) -> Double? {
+    guard let i = index(at: t) else { return nil }
+    let p = pieces[i], margin = Self.shortest * p.topSpeed
+    guard !p.photo, p.b - p.a > 2 * margin, let s = speech[p.clip],
+          let x = s.snap(p.source(at: t - starts[i]), edge: .split, within: (p.a + margin)...(p.b - margin)) else { return nil }
+    return starts[i] + p.offset(of: x)
   }
 
   /// Where a trimmed edge let go inside a word goes (source time): the nearest pause within 0.3 s (SpeechCuts.snap),
@@ -2281,6 +2291,17 @@ public struct TimelineCut: Equatable, Sendable {
     settleLayers()                                      // (the right half just in front of the left, where it was)
     return i + 1
   }
+
+  public mutating func reorderTexts(frontFirst: [Int]) -> [Int: Int] {
+    let slots = frontFirst.sorted(by: >)
+    guard slots.allSatisfy(texts.indices.contains), Set(slots).count == slots.count else { return [:] }
+    var next = texts
+    var moved: [Int: Int] = [:]
+    for (slot, old) in zip(slots, frontFirst) { next[slot] = texts[old]; moved[old] = slot }
+    texts = next
+    settleLayers()
+    return moved
+  }
   /// Takes these texts off together.
   public mutating func deleteTexts(_ indices: Set<Int>) -> Bool {
     guard !indices.isEmpty else { return false }
@@ -2513,7 +2534,7 @@ public struct TimelineCut: Equatable, Sendable {
   }
 
   public static let transitionLength = 0.5
-  static let ownLengths: [String: Double] = [:]
+  public static var ownLengths: [String: Double] { CoreExtensions.transitions.ownLengths }
   /// How long a new transition of this kind is, in seconds.
   public static func defaultLength(_ kind: String) -> Double { ownLengths[kind] ?? transitionLength }
 
@@ -2671,6 +2692,19 @@ public struct TimelineCut: Equatable, Sendable {
     }
     pieces[i] = p
     return true
+  }
+
+  public mutating func carryVoice(from: String, to clip: String) {
+    guard voiceEnhance[clip] == nil, !removeVoice.contains(clip) else { return }
+    if let strength = voiceEnhance[from] { voiceEnhance[clip] = strength }
+    if removeVoice.contains(from) { removeVoice.insert(clip) }
+  }
+
+  public mutating func moveVoice(from: String, to clip: String, photo: Bool) {
+    guard from != clip else { return }
+    if !photo { carryVoice(from: from, to: clip) }
+    let played = pieces.contains { $0.clip == from } || clipOverlays.contains { $0.clip == from } || tracks.contains { $0.clip == from }
+    if !played { voiceEnhance[from] = nil; removeVoice.remove(from) }
   }
 
   /// The sound's settings another cut has for its clips, taken for the clips this one has none for (a filled template
@@ -3057,6 +3091,20 @@ public struct TimelineCut: Equatable, Sendable {
     }
   }
 
+
+  public func remadeSrcIn(_ i: Int, madeFrom srcIn: Double, length: Double) -> Double? {
+    guard tracks.indices.contains(i) else { return nil }
+    let t = tracks[i], slack = 0.002
+    guard t.srcIn >= srcIn - slack, t.srcIn + t.srcLength <= srcIn + length + slack else { return nil }
+    return Self.round(max(0, t.srcIn - srcIn))
+  }
+
+  public mutating func markTrack(_ i: Int, _ id: Int) {
+    guard tracks.indices.contains(i) else { return }
+    tracks[i].mark.id = id
+  }
+
+  public func track(marked id: Int) -> Int? { tracks.firstIndex { $0.mark.id == id } }
 
   /// How strongly the track's clip is cleaned (Enhance voice), 0…1, nil when it isn't.
   public func trackEnhance(_ i: Int) -> Double? { tracks.indices.contains(i) ? voiceEnhance[tracks[i].clip] : nil }
@@ -3833,7 +3881,7 @@ public struct TimelineCut: Equatable, Sendable {
   /// the edit's): one whose moment was cut out goes.
   /// `soundsOnly`: only the lane's sound effects (Freeze moves the rest itself). `given`: where each moment goes, in
   /// place of its footage's new place (Overlay on a clip keeps what's on the lifted clip where it was).
-  mutating func soundsFollow(_ old: [Piece], soundsOnly: Bool = false, map given: ((Double) -> Double?)? = nil) {
+  public mutating func soundsFollow(_ old: [Piece], soundsOnly: Bool = false, map given: ((Double) -> Double?)? = nil) {
     guard linkage, pieces != old else { return }
     let map = given ?? Self.timeMap(old: old, new: pieces), end = duration
     if !soundsOnly {
@@ -4702,7 +4750,7 @@ public struct TimelineCut: Equatable, Sendable {
     return d.isFinite && d == d.rounded() && abs(d) < 1e9 ? Int(d) : nil
   }
   /// A number the edit holds: none for one that isn't finite, or past `largest`.
-  static func num(_ v: Any?) -> Double? {
+  public static func num(_ v: Any?) -> Double? {
     guard let d = (v as? NSNumber)?.doubleValue, d.isFinite, abs(d) <= largest else { return nil }
     return d
   }
@@ -4716,7 +4764,7 @@ public struct TimelineCut: Equatable, Sendable {
   /// The most items read onto a lane: past any video's, so that a list of a hundred thousand isn't laid out.
   public static let mostOnALane = 5000
   /// Milliseconds, as the edit keeps its times.
-  static func round(_ s: Double) -> Double { (s * 1000).rounded() / 1000 }
+  public static func round(_ s: Double) -> Double { (s * 1000).rounded() / 1000 }
   /// To the thousandth at or before `s`: the nearest one, or the one before it when the nearest is after `s` (an exact
   /// thousandth stays as it is, though `1.001 * 1000` is a hair under 1001).
   static func roundDown(_ s: Double) -> Double {
@@ -4729,7 +4777,7 @@ public struct TimelineCut: Equatable, Sendable {
   /// footage is a third of a frame).
   static func footage(_ s: Double, _ speed: Double) -> Double { speed == 1 ? round(s) : (s * 1_000_000).rounded() / 1_000_000 }
   /// A footage second to the millionth: a curved overlay's ends, which a thousandth would move on the timeline.
-  static func micro(_ s: Double) -> Double { (s * 1_000_000).rounded() / 1_000_000 }
+  public static func micro(_ s: Double) -> Double { (s * 1_000_000).rounded() / 1_000_000 }
 }
 
 extension TimelineCut.TextItem {
@@ -4760,6 +4808,46 @@ extension TimelineCut {
 
   /// Whether this text's speech is still on the lane (the text lane's badge).
   public func hasSpeech(_ i: Int) -> Bool { !speechTracks(ofText: i).isEmpty }
+
+  public func speechIsCurrent(_ i: Int, voice: String) -> Bool {
+    guard texts.indices.contains(i), texts[i].voice == voice, hasSpeech(i) else { return false }
+    return texts[i].spoken == texts[i].lines.joined(separator: "\n")
+  }
+
+  @discardableResult
+  public mutating func setTextSpeech(_ i: Int, clip: String, length: Double, voice: String?, title: String?, words: [String]? = nil) -> Bool {
+    guard texts.indices.contains(i), length >= Self.shortest else { return false }
+    let kept = speechTracks(ofText: i).first.map { (speed: tracks[$0].speed, pitch: tracks[$0].changePitch) }
+    takeSpeechOff(i)
+    let from = texts[i].from
+    guard let k = addTrack(clip: clip, from: from, length: length, gainDb: 0, fadeInMs: 12, fadeOutMs: 12, title: title) else { return false }
+    var heard = length
+    if let kept, kept.speed != 1 {
+      let speed = Self.fittingSpeed(kept.speed, footage: tracks[k].srcLength)
+      tracks[k].to = Self.round(tracks[k].from + tracks[k].srcLength / speed)
+      tracks[k].speed = speed
+      tracks[k].changePitch = kept.pitch
+      heard = tracks[k].length
+    } else if let kept { tracks[k].changePitch = kept.pitch }
+    texts[i].speech = clip
+    texts[i].voice = voice
+    texts[i].spoken = (words ?? texts[i].lines).joined(separator: "\n")
+    let to = Self.round(min(duration, from + heard))
+    if to - from >= Self.shortest, to != texts[i].to { texts[i].to = to; texts[i].lasting = nil }
+    return true
+  }
+
+  public mutating func takeTextSpeechOff(_ i: Int) {
+    guard texts.indices.contains(i) else { return }
+    takeSpeechOff(i)
+    texts[i].speech = nil
+    texts[i].voice = nil
+    texts[i].spoken = nil
+  }
+
+  private mutating func takeSpeechOff(_ i: Int) {
+    for k in speechTracks(ofText: i).reversed() { deleteTrack(k) }
+  }
 
   /// A text moved by `delta` seconds takes its speech along (not before 0).
   mutating func moveSpeech(of i: Int, by delta: Double) {

@@ -1273,6 +1273,10 @@ public enum TextTextures {
     guard name.range(of: "^[a-z0-9-]{1,40}$", options: .regularExpression) != nil else { return nil }
     lock.lock(); defer { lock.unlock() }
     if let made = cache[name] { return made }
+    if let ext = CoreExtensions.textTexture(name) {
+      cache[name] = ext
+      return ext
+    }
     // a picture with see-through parts (a stencil of shapes) is a PNG, the rest JPEG
     guard let url = Bundle.module.url(forResource: name, withExtension: "png", subdirectory: "TextTextures")
             ?? Bundle.module.url(forResource: name, withExtension: "jpg", subdirectory: "TextTextures"),

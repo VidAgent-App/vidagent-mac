@@ -51,7 +51,7 @@ public struct RenderReport: Codable, Sendable {
 public final class Renderer {
   public private(set) var doc: EditDocument    // highlights given by words get their boxes once the still is read
   /// Clip ids (and the files made from them: reversed copies, masks made ahead) to files.
-  private(set) var media: [String: URL]
+  public private(set) var media: [String: URL]
   /// What it's drawing right now (the frame's time, the layer, the file being read), so a render that stops can say
   /// where (RenderFailure; renders/render-error.json).
   public internal(set) var mark = RenderMark()
@@ -65,14 +65,14 @@ public final class Renderer {
   private var reversedFailed: Set<String> = []
   /// Overlays' pictures, once loaded.
   private var overlayCache: [String: CIImage] = [:]
-  let ctx: CIContext
-  let outSpace = PictureColor.delivery
+  public let ctx: CIContext
+  public let outSpace = PictureColor.delivery
   /// Whether the render under way keeps HDR footage HDR (RenderOptions.hdr, on an edit that shows some): its HDR
   /// clips, read as they're stored (10-bit, as they always are), are then left that way and not tone-mapped as
   /// they're read. Single frames (`frame(at:)`, stills for the AI and the graphics page) are always ordinary colour.
   private(set) var savingHDR = false
   /// Whether the picture being drawn runs brighter than white: an HDR save, or a frame of the editor's HDR preview.
-  var hdrPicture: Bool { savingHDR || HDRPicture.drawing }
+  public var hdrPicture: Bool { savingHDR || HDRPicture.drawing }
   /// Renders drawing frames on this renderer now (a chunk's file may still be finishing after its count drops).
   private var drawing = 0
   private var transfers: [String: HDRToneMap.Transfer?] = [:]
@@ -117,11 +117,22 @@ public final class Renderer {
   var frameGrounds: [String: CIImage] = [:]            // photos behind the speaker (frames[].image), by clip
   private var treatedPhotos: [String: CIImage] = [:]
   /// Test seam for deterministic masks. Production uses the same native person segmentation as speaker cutouts.
-  var clipBackgroundMask: ((CIImage) -> CIImage?)?
+  public var clipBackgroundMask: ((CIImage) -> CIImage?)?
   /// Stop motion holds the main video's footage by reading it at the step's moment (a save, a single frame: footageMoment);
-  /// the preview's player can't, so there the effect holds the picture it was handed (heldPictures).
-  var footageHeldByReading = false
-  var masks: [String: CIImage] = [:]                    // shape masks (Look.swift), drawn once
+  /// the preview's player can't, so there the effect holds the picture it was handed.
+  public var footageHeldByReading = false
+  /// Per-renderer opaque storage for registered CoreExtensions providers.
+  private let extensionLock = NSLock()
+  private var extensionBag: [ObjectIdentifier: AnyObject] = [:]
+  public func extensionState<T: AnyObject>(for type: T.Type, make: () -> T) -> T {
+    extensionLock.lock(); defer { extensionLock.unlock() }
+    let key = ObjectIdentifier(type)
+    if let existing = extensionBag[key] as? T { return existing }
+    let created = make()
+    extensionBag[key] = created
+    return created
+  }
+  public var masks: [String: CIImage] = [:]                    // shape masks (Look.swift), drawn once
   var lastCards: (t: Double, img: CIImage?) = (-1, nil) // this frame's boxed B-roll, for graphics behind them
   private var readers: [String: SequentialReader] = [:]  // one open reader per running segment (kept between chunks)
   private var between: FrameBetween?                    // Optical flow and Reduce image noise's frame processor
@@ -225,7 +236,7 @@ public final class Renderer {
 
   // MARK: sources
 
-  func asset(_ clip: String) throws -> AVURLAsset {
+  public func asset(_ clip: String) throws -> AVURLAsset {
     if let a = assets[clip] { return a }
     guard let url = media[clip] else { throw RenderError("no media for clip \(clip)") }
     let a = AVURLAsset(url: url); assets[clip] = a; return a
@@ -330,7 +341,7 @@ public final class Renderer {
   /// been read: an HDR save reads them all before it starts, `savesHDR`). An ordinary clip or a photo in an HDR save sits
   /// at ordinary white, as in an ordinary save. In the editor's preview of an HDR save, a file not read yet is taken to be
   /// HDR (the preview is HDR only where the cut shows HDR footage).
-  func showsHDRFootage(at t: Double) -> Bool {
+  public func showsHDRFootage(at t: Double) -> Bool {
     guard hdrPicture else { return false }
     guard let clip = piece(at: t)?.piece.clip, let known = transfers[clip] else { return HDRPicture.drawing }
     return known != nil
@@ -508,7 +519,7 @@ public final class Renderer {
   }
 
   /// What the base layer shows at timeline time t: a full-frame B-roll if one is active, else the piece under t.
-  func source(at t: Double) -> (clip: String, time: Double, crop: EditDocument.Rect?, tilt: Double)? {
+  public func source(at t: Double) -> (clip: String, time: Double, crop: EditDocument.Rect?, tilt: Double)? {
     if let b = doc.broll.last(where: { t >= $0.from && t < $0.to && !$0.boxed }) { return (b.clip, b.srcIn + t - b.from, b.crop, 0) }
     return pieceSource(at: t)
   }
@@ -516,7 +527,7 @@ public final class Renderer {
   /// The piece over timeline t, whatever covers it, and where it starts: the last piece whose end (as near as a sum of
   /// lengths gets, `edgeHair`) is past t. A loop of its own, reading only lengths, so the functions that ask (piece(at:),
   /// source(at:)) don't each copy every piece into a debug build's stack frame on the render's path.
-  func pieceIndex(at t: Double) -> (index: Int, start: Double)? {
+  public func pieceIndex(at t: Double) -> (index: Int, start: Double)? {
     var start = 0.0
     for i in doc.pieces.indices {
       let d = doc.pieces[i].length
@@ -527,7 +538,7 @@ public final class Renderer {
   }
 
   /// The piece showing at timeline t (none under a full-frame B-roll, unless `under`), with its source time.
-  func piece(at t: Double, under: Bool = false) -> (piece: EditDocument.Piece, time: Double)? {
+  public func piece(at t: Double, under: Bool = false) -> (piece: EditDocument.Piece, time: Double)? {
     if !under, doc.broll.contains(where: { t >= $0.from && t < $0.to && !$0.boxed }) { return nil }
     guard let (i, start) = pieceIndex(at: t) else { return nil }
     let p = doc.pieces[i]
@@ -536,7 +547,7 @@ public final class Renderer {
 
   /// The Auto reframe of the piece showing at t (the speaker under a full-frame B-roll too, with `under`), and its
   /// source time; nil when it has none (a photo never has).
-  func reframed(at t: Double, under: Bool = false) -> (reframe: EditDocument.AutoReframe, time: Double)? {
+  public func reframed(at t: Double, under: Bool = false) -> (reframe: EditDocument.AutoReframe, time: Double)? {
     guard let (p, st) = piece(at: t, under: under), let r = p.reframe, photoFile(p.clip) == nil else { return nil }
     return (r, st)
   }
@@ -545,7 +556,7 @@ public final class Renderer {
   static let tieBreak = 1e-6
   /// A frame whose time is a piece's end, as near as a sum of lengths gets (a cut on a frame, 4.1 s at 30 fps), is the
   /// next piece's, as a piece over [start, end) has it, whatever the sum's last bit.
-  static let edgeHair = 1e-9
+  public static let edgeHair = 1e-9
 
   /// How the frame showing at timeline t is picked from its piece's footage, in the time its reader reads (the clip's, or
   /// a reversed piece's copy's): `half` is how far on the middle of the output frame falls (half an output frame, at any
@@ -607,7 +618,7 @@ public final class Renderer {
   }
 
   /// The boxed B-rolls showing at t (split screens, cards, picture-in-picture), bottom first, with their boxes.
-  func boxed(at t: Double) -> [(i: Int, b: EditDocument.BRoll, box: EditDocument.Rect)] {
+  public func boxed(at t: Double) -> [(i: Int, b: EditDocument.BRoll, box: EditDocument.Rect)] {
     let W = Double(doc.format.width), H = Double(doc.format.height)
     return doc.broll.enumerated().compactMap { i, b in
       guard b.boxed, t >= b.from, t < b.to, let box = b.frameBox(width: W, height: H) else { return nil }
@@ -847,7 +858,7 @@ public final class Renderer {
   /// Masks made ahead (Cutout.swift), by clip and kind, opened once.
   private var cutoutFiles: [String: [MaskFile]]?
   /// The mask made ahead for `clip`'s source time t, stretched over `frame`; nil when none covers t.
-  func cutoutMask(clip: String, kind: String, at t: Double, frame: CGRect, backwards: Bool = false) -> CIImage? {
+  public func cutoutMask(clip: String, kind: String, at t: Double, frame: CGRect, backwards: Bool = false) -> CIImage? {
     guard let f = cutoutFile(clip: clip, kind: kind, at: t), let m = f.image(at: t, backwards: backwards) else { return nil }
     return m.transformed(by: CGAffineTransform(scaleX: frame.width / m.extent.width, y: frame.height / m.extent.height)
       .concatenating(CGAffineTransform(translationX: frame.minX, y: frame.minY)))
@@ -855,7 +866,7 @@ public final class Renderer {
 
   /// The mask file made ahead of `kind` for `clip` that covers its source time t (the person effects read its share kept
   /// too: VideoEffectsPerson.swift).
-  func cutoutFile(clip: String, kind: String, at t: Double) -> MaskFile? {
+  public func cutoutFile(clip: String, kind: String, at t: Double) -> MaskFile? {
     if cutoutFiles == nil {
       var files: [String: [MaskFile]] = [:]
       for (key, url) in media where key.hasPrefix("cutout:") {
@@ -1030,7 +1041,7 @@ public final class Renderer {
   }
 
   /// The footage at t on the full frame: cropped and scaled, graded, with the camera move.
-  func footage(t: Double, base: CIImage, baseSize: CGSize, crop: EditDocument.Rect?, tilt: Double? = nil, scale k: Double, clip: String? = nil) -> CIImage {
+  public func footage(t: Double, base: CIImage, baseSize: CGSize, crop: EditDocument.Rect?, tilt: Double? = nil, scale k: Double, clip: String? = nil) -> CIImage {
     let W = Double(doc.format.width) * k, H = Double(doc.format.height) * k
     let frame = CGRect(x: 0, y: 0, width: W, height: H)
     let source = clip.map { id in (clip: id, time: t, crop: crop, tilt: tilt ?? 0) } ?? self.source(at: t)
@@ -1822,7 +1833,7 @@ public final class Renderer {
   /// grown about the letter's middle, moved (edit px times `scale`), tinted, faded; another letter shown in its place for a
   /// scramble. At rest it's the picture as it was (the pieces tile it).
   /// `centre`: the middle of the text's words in the picture (y up), where a gathered pose (Donut's ring) moves from.
-  static func lettered(_ picture: CIImage, cells: [Graphics.LetterCell], poses: [LetterPose], scale k: Double, centre: CGPoint? = nil) -> CIImage {
+  public static func lettered(_ picture: CIImage, cells: [Graphics.LetterCell], poses: [LetterPose], scale k: Double, centre: CGPoint? = nil) -> CIImage {
     let h = picture.extent.height
     func flipped(_ r: CGRect) -> CGRect { CGRect(x: r.minX, y: h - r.maxY, width: r.width, height: r.height) }
     var out = CIImage.empty()
@@ -1866,7 +1877,7 @@ public final class Renderer {
 
   /// A text's picture with a named preset's treatment (TextFrame's tint, grey, pixel, shine and glow), in that order.
   /// `words`: where its words are in the picture (y up); `k` the picture's px per edit px.
-  static func treated(_ layer: CIImage, _ f: TextFrame, words: CGRect, scale k: Double) -> CIImage {
+  public static func treated(_ layer: CIImage, _ f: TextFrame, words: CGRect, scale k: Double) -> CIImage {
     var out = layer
     let extent = layer.extent
     if let hue = f.tint { out = tinted(out, hue) }
@@ -1999,7 +2010,7 @@ public final class Renderer {
   /// The power of the curve a saved frame's values are stored on (Core Video's Rec.709, as ShapeMaskTests.pixel reads).
   static let storedPower = 1.961
 
-  func fade(_ i: CIImage, _ a: Double) -> CIImage { Framing.faded(i, a) }
+  public func fade(_ i: CIImage, _ a: Double) -> CIImage { Framing.faded(i, a) }
 
   func centredCrop(_ size: CGSize, aspect: Double) -> CGRect {
     let w = min(size.width, size.height * aspect), h = w / aspect
@@ -2935,12 +2946,12 @@ enum PixelCopy {
 
 public struct RenderError: LocalizedError {
   public var errorDescription: String?
-  init(_ s: String) { errorDescription = s }
+  public init(_ s: String) { errorDescription = s }
 }
 
 /// One working space and one delivery space for every picture: Core Image composites in linear light, and the
 /// frame that previews, thumbnails and the encoder share is SDR Rec.709 (the same tags the file is written with).
-enum PictureColor {
+public enum PictureColor {
   static let working = CGColorSpace(name: CGColorSpace.extendedLinearSRGB)!
   /// The Rec.709 space Core Image reads a video frame with: the colour space Core Video makes from a frame's Rec.709
   /// tags (every ordinary frame the renderer reads comes tagged so, and Core Image reads it by them). Written back
@@ -2953,7 +2964,7 @@ enum PictureColor {
   /// An HDR save's frames: HLG, Rec.2020. Core Image puts ordinary white at HLG's reference white (a signal of 0.75,
   /// 203 nits) and lets footage run to its peak, 4.9 times that.
   static let hdrDelivery = CGColorSpace(name: CGColorSpace.itur_2100_HLG)!
-  static let context: CIContext = {
+  public static let context: CIContext = {
     let opts: [CIContextOption: Any] = [.workingColorSpace: working, .cacheIntermediates: false]
     let dev = MTLCreateSystemDefaultDevice()
     return dev.map { CIContext(mtlDevice: $0, options: opts) } ?? CIContext(options: opts)
@@ -3314,7 +3325,7 @@ final class SequentialReader {
   }
 
   /// The footage frames with times from `a` to `b` (seconds), as lazy CIImages, oldest first.
-  func framesImages(from a: Double, to b: Double) -> [(CIImage, Double)] {
+  public func framesImages(from a: Double, to b: Double) -> [(CIImage, Double)] {
     keepsPassed = max(keepsPassed, min(3, (b - a) + 0.1))
     while (pending.last ?? next).map({ $0.1 <= b }) ?? false, let f = readStored() { pending.append(f) }
     var seen = Set<Double>(), out: [(CIImage, Double)] = []
@@ -3364,7 +3375,7 @@ final class SequentialReader {
   }
 
   /// Advances the reader and returns a GPU-fused CIImage (avoiding synchronous HDRToneMap.ordinary materialization).
-  func frameImage(at t: Double, half: Double? = nil, before: Double? = nil) -> (image: CIImage, raw: CVPixelBuffer, size: CGSize)? {
+  public func frameImage(at t: Double, half: Double? = nil, before: Double? = nil) -> (image: CIImage, raw: CVPixelBuffer, size: CGSize)? {
     guard let raw = advance(to: t, half: half, before: before) else { return nil }
     return (imageOf(raw), raw, size)
   }

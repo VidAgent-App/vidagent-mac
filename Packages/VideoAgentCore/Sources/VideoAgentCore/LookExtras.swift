@@ -14,7 +14,7 @@ extension EditDocument {
   }
 }
 
-extension Renderer {
+public extension Renderer {
   // MARK: the person
 
   /// The person (people) in a picture as a soft mask, white on black, the picture's size: Vision's person

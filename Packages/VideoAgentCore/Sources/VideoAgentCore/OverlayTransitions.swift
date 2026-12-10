@@ -214,6 +214,10 @@ extension TimelineCut {
     return found
   }
 
+  public func clipOverlayTransitionWindow(at t: Double) -> (out: Int, into: Int, seam: Double, dur: Double)? {
+    clipOverlayTransitionWindows(at: t).first
+  }
+
   /// The transitions at joins of two overlays whose window comes within `reach` of timeline second t (the preview draws
   /// their pictures ahead: clipOverlayTransitionMoments), in the lane's order.
   public func clipOverlayTransitionWindows(near t: Double, reach: Double) -> [(out: Int, into: Int, seam: Double, dur: Double)] {

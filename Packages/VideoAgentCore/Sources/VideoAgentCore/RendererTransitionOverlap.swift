@@ -11,16 +11,10 @@ extension Renderer {
   /// The layer a transition's other shot's footage frame comes in on (`compose`'s `layers`).
   static let partnerLayer = -2
 
-  /// Half a blending transition's length as set: the furthest it reaches either side of its cut.
-  static func halfWindow(_ tr: EditDocument.Transition) -> Double { max(0.04, tr.dur ?? unsetLength(tr.kind)) / 2 }
-  /// A transition's length when its edit gives none: the editor's for the kinds with a length of their own (TimelineCut
-  /// reads it the same), 0.3 s for the older kinds, as before.
-  static func unsetLength(_ kind: String) -> Double { TimelineCut.ownLengths[kind] ?? 0.3 }
+  public static func halfWindow(_ tr: EditDocument.Transition) -> Double { max(0.04, tr.dur ?? unsetLength(tr.kind)) / 2 }
+  public static func unsetLength(_ kind: String) -> Double { TimelineCut.ownLengths[kind] ?? 0.3 }
 
-  /// How far blending transition i reaches either side of its cut: half its length, but no further than the middle of
-  /// the piece on either side (so it never reaches past a short piece to another shot, and two never overlap), as
-  /// TimelineCut.transitionLength keeps it in the editor. (Not kept: the preview asks from two threads at once.)
-  func blendHalf(_ tr: EditDocument.Transition) -> Double {
+  public func blendHalf(_ tr: EditDocument.Transition) -> Double {
     var h = min(Self.halfWindow(tr), drawnLength(tr) / 2), start = 0.0
     for p in doc.pieces {
       let end = start + p.length
@@ -34,7 +28,7 @@ extension Renderer {
   /// (TimelineCut.transitionCap: half the shorter), so a saved edit's reaches no further than the editor's
   /// does. Its cut is the piece start nearest `at`, within 0.05 s as the editor reads one (TimelineCut's edit reading). Where it isn't at a cut between two pieces, and for one over the picture (`over`: a
   /// card's or a B-roll's edge, not a cut's), its length.
-  func drawnLength(_ tr: EditDocument.Transition) -> Double {
+  public func drawnLength(_ tr: EditDocument.Transition) -> Double {
     let d = max(0.04, tr.dur ?? Self.unsetLength(tr.kind))
     guard tr.over != true else { return d }
     var start = 0.0, before: Double?, best: (gap: Double, cap: Double)?

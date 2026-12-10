@@ -193,7 +193,7 @@ public enum LookMath {
     return CIColor(red: Double((v >> 16) & 255) / 255, green: Double((v >> 8) & 255) / 255, blue: Double(v & 255) / 255, alpha: a * alpha)
   }
 
-  static func ease(_ p: Double, _ kind: String?) -> Double {
+  public static func ease(_ p: Double, _ kind: String?) -> Double {
     let p = min(1, max(0, p))
     switch kind ?? "inOut" {
     case "linear": return p
@@ -209,7 +209,7 @@ public enum LookMath {
   }
 
   /// A value along evenly spaced keyframes at progress p.
-  static func along(_ v: [Double]?, _ p: Double, ease: String?, rest: Double) -> Double {
+  public static func along(_ v: [Double]?, _ p: Double, ease: String?, rest: Double) -> Double {
     guard let v, !v.isEmpty else { return rest }
     if v.count == 1 { return v[0] }
     let x = min(1, max(0, p)) * Double(v.count - 1)
@@ -218,12 +218,12 @@ public enum LookMath {
   }
 
   /// Deterministic noise in −1…1 (shake, glitch slices): the same frame always looks the same.
-  static func noise(_ x: Double) -> Double {
+  public static func noise(_ x: Double) -> Double {
     let s = sin(x * 12.9898 + 78.233) * 43758.5453
     return (s - floor(s)) * 2 - 1
   }
 
-  static func vector(_ dir: String?) -> CGVector {
+  public static func vector(_ dir: String?) -> CGVector {
     switch dir { case "right": return CGVector(dx: 1, dy: 0); case "up": return CGVector(dx: 0, dy: -1); case "down": return CGVector(dx: 0, dy: 1)
     default: return CGVector(dx: -1, dy: 0) }
   }
@@ -245,12 +245,12 @@ extension EditDocument.BRoll {
     default: return nil
     }
   }
-  var boxed: Bool { box != nil || !(layout == nil || layout == "full") }
+  public var boxed: Bool { box != nil || !(layout == nil || layout == "full") }
 }
 
 // MARK: - drawing
 
-extension Renderer {
+public extension Renderer {
   /// The camera (zoom, pan, rotation) at timeline t: the move covering t, else at rest.
   func camera(at t: Double) -> (zoom: Double, x: Double, y: Double, rot: Double, focus: CGPoint)? {
     guard let m = doc.moves.last(where: { t >= $0.from && t < $0.to }) else { return nil }
@@ -785,7 +785,9 @@ extension Renderer {
     return nil
   }
 
-  static func blending(_ kind: String) -> Bool { ["fade", "slide", "push", "wipe"].contains(kind) }
+  public static func blending(_ kind: String) -> Bool {
+    ["fade", "slide", "push", "wipe"].contains(kind) || CoreExtensions.transitions.blendingKinds.contains(kind)
+  }
 
   /// The footage at t through the edit's transitions, for the timeline editor's preview: `frame` the render's size at
   /// scale `frame.width / format width`, `prev` the other shot of a blending transition (`transitionSide`): the
@@ -817,6 +819,11 @@ extension Renderer {
     }
     let W = frame.width, H = frame.height
     let v = LookMath.vector(tr.dir)
+    if let custom = CoreExtensions.transitions.render(CoreExtensions.TransitionRenderContext(
+      renderer: self, prev: prev, cur: cur, transition: tr, time: t, progress: p, envelope: env, before: before, frame: frame, scale: k
+    )) {
+      return custom
+    }
     switch tr.kind {
     case "fade":
       guard let prev else { return cur }

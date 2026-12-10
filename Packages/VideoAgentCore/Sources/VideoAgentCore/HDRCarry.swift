@@ -21,10 +21,10 @@ public enum HDRPicture {
   }
 }
 
-enum HDRCarry {
+public enum HDRCarry {
   /// `tool` applied to `image` up to ordinary white, with what's brighter than white, and what's outside ordinary
   /// colour, carried through on top.
-  static func through(_ image: CIImage, _ tool: (CIImage) -> CIImage) -> CIImage {
+  public static func through(_ image: CIImage, _ tool: (CIImage) -> CIImage) -> CIImage {
     guard let kernel else { return tool(image) }
     let extent = image.extent
     let done = tool(under(image))
@@ -33,38 +33,41 @@ enum HDRCarry {
 
   /// The part of a picture a tool that stops at white can take: every colour held between black and white, and told
   /// to Core Image as an ordinary picture (it would otherwise tone-map an HDR one on its way into a colour table).
-  static func under(_ image: CIImage) -> CIImage {
+  public static func under(_ image: CIImage) -> CIImage {
     image.applyingFilter("CIColorClamp", parameters: ["inputMinComponents": CIVector(x: 0, y: 0, z: 0, w: 0), "inputMaxComponents": CIVector(x: 1, y: 1, z: 1, w: 1)])
       .settingContentHeadroom(1)
   }
 
   /// How far over white an HDR save's footage can run (HLG's peak is 4.926 times its reference white), with a little room.
-  static let peak = 5.0
+  public static let peak = 5.0
 
   /// `tool` applied to the whole picture brought down so its brightest highlight is under white, and brought back up
   /// after. For a tool that only moves or mixes pixels (a mirror, a colour channel shifted sideways, a tile): what it
   /// does to a picture a fifth as bright is a fifth of what it does to the picture, so nothing is lost and a
   /// highlight goes where the picture under it goes. Not for a tool that adds light or bends tones (`through`).
-  static func scaled(_ image: CIImage, _ tool: (CIImage) -> CIImage) -> CIImage {
+  public static func scaled(_ image: CIImage, _ tool: (CIImage) -> CIImage) -> CIImage {
     times(peak, tool(times(1 / peak, image).settingContentHeadroom(1))).cropped(to: image.extent)
   }
 
+  /// Gain applied to ordinary SDR pictures when compositing into HDR.
+  public static let ordinaryGain = 2.5
+
   /// A picture `k` times as bright (its colours scaled, its opacity kept).
-  static func times(_ k: Double, _ i: CIImage) -> CIImage {
+  public static func times(_ k: Double, _ i: CIImage) -> CIImage {
     i.applyingFilter("CIColorMatrix", parameters: ["inputRVector": CIVector(x: k, y: 0, z: 0, w: 0), "inputGVector": CIVector(x: 0, y: k, z: 0, w: 0),
                                                    "inputBVector": CIVector(x: 0, y: 0, z: k, w: 0), "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1)])
   }
 
   /// `colour`'s colours at `light`'s brightness, pixel by pixel (Rec.709 luma; `light`'s opacity): a tint worked out
   /// one way laid on a picture whose brightness was worked out another. Where `colour` is black, `light` as it is.
-  static func tint(of colour: CIImage, at light: CIImage) -> CIImage? {
+  public static func tint(of colour: CIImage, at light: CIImage) -> CIImage? {
     kernels["vaHDRTint"]?.apply(extent: light.extent, arguments: [colour, light])
   }
 
   /// Red from one picture, green from a second, blue from a third (the colour fringe's three shifted copies), as
   /// clear as the middle one. Core Image's own way of adding the three and clamping gives a third of the brightness
   /// on a picture read from HDR footage, and stops at white.
-  static func channels(red: CIImage, green: CIImage, blue: CIImage, extent: CGRect) -> CIImage? {
+  public static func channels(red: CIImage, green: CIImage, blue: CIImage, extent: CGRect) -> CIImage? {
     kernels["vaHDRChannels"]?.apply(extent: extent, arguments: [red, green, blue])
   }
 

@@ -199,6 +199,28 @@ extension TimelineCut {
     _ = setDrawnOrder(order)
   }
 
+  public func effectCoversTexts(_ i: Int) -> Bool {
+    guard creatorEffects.indices.contains(i), creatorEffects[i].onAllVideos, creatorEffects[i].layer != nil else { return false }
+    let order = drawnOrder
+    guard let at = order.firstIndex(of: .effect(i)) else { return false }
+    return !order[(at + 1)...].contains { item in
+      switch item { case .text, .sticker, .captions: return true; case .clipOverlay, .graphicClip, .effect: return false }
+    }
+  }
+
+  public mutating func sendEffectUnderTexts(_ i: Int) {
+    guard creatorEffects.indices.contains(i) else { return }
+    creatorEffects[i].object = "all"
+    var order = fullOrder(at: creatorEffects[i].from)
+    guard order.contains(where: { if case .text = $0 { return true }; if case .sticker = $0 { return true }; return $0 == .captions }) else { return }
+    order.removeAll { $0 == .effect(i) }
+    let first = order.firstIndex { item in
+      switch item { case .text, .sticker, .captions: return true; case .clipOverlay, .graphicClip, .effect: return false }
+    } ?? order.count
+    order.insert(.effect(i), at: first)
+    _ = setDrawnOrder(order)
+  }
+
   /// The bands of the Mac's upper tracks with something in them, bottom to top: the text rows when there's a text, the
   /// auto captions' when they're on, the sticker rows when there's a sticker.
   public var layerBands: [LayerBand] {

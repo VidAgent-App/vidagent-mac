@@ -316,6 +316,13 @@ public final class MaskFile {
       index.times.append((time * 100000).rounded() / 100000); index.offsets.append(at); index.lengths.append(l)
       at += l
     }
+    /// Appends a pre-compressed LZFSE mask frame directly to disk.
+    public func addCompressed(_ compressed: Data, time: Double) throws {
+      guard !compressed.isEmpty else { throw RenderError("couldn't compress a mask") }
+      try handle.write(contentsOf: compressed)
+      index.times.append((time * 100000).rounded() / 100000); index.offsets.append(at); index.lengths.append(compressed.count)
+      at += compressed.count
+    }
     public func finish() throws {
       let json = try JSONEncoder().encode(index)
       try handle.write(contentsOf: json)
@@ -347,6 +354,14 @@ public enum CutoutMaker {
   /// to `out`. `progress` hears 0…1; `onPartial` periodically receives live index snapshots for progressive preview.
   public static func make(_ clip: URL, from: Double, to: Double, rotate: Int = 0, source: Source = .auto, person: Bool = false,
                           quality: CutoutQuality = .balanced, out: URL,
+                          onPartial: (@Sendable (MaskFile.Index) -> Void)? = nil,
+                          progress: (@Sendable (Double) -> Void)? = nil) async throws {
+    try await make(clip, from: from, to: to, rotate: rotate, source: source, person: person,
+                   quality: quality, out: out, modelDirectory: nil, onPartial: onPartial, progress: progress)
+  }
+
+  public static func make(_ clip: URL, from: Double, to: Double, rotate: Int = 0, source: Source = .auto, person: Bool = false,
+                          quality: CutoutQuality = .balanced, out: URL, modelDirectory overrideDir: URL?,
                           onPartial: (@Sendable (MaskFile.Index) -> Void)? = nil,
                           progress: (@Sendable (Double) -> Void)? = nil) async throws {
     let asset = AVURLAsset(url: clip)
@@ -412,6 +427,17 @@ public enum CutoutMaker {
           }
           if !keepGoing { break }
         }
+      } else if !useFastPerson, let customMake = CoreExtensions.cutout.makeDirect,
+                let direct = try await customMake(
+                  CoreExtensions.CutoutDirectRequest(
+                    clip: clip, from: from, to: to, rotate: rotate, natural: natural, turn: turn,
+                    w: w, h: h, quality: quality, decimateStep: decimateStep,
+                    modelDirectory: overrideDir, onPartial: onPartial, progress: progress
+                  ),
+                  writer
+                ) {
+        wroteDirectly = true
+        directFrames = direct
       } else if !useFastPerson, let tracked = try await makeTracked(
         asset: asset, track: track, from: from, to: to, natural: natural, turn: turn, w: w, h: h,
         decimateStep: decimateStep, person: person, writer: writer, onPartial: onPartial, progress: progress
@@ -518,7 +544,7 @@ public enum CutoutMaker {
 
   private struct SendablePixelBuffer: @unchecked Sendable { let value: CVPixelBuffer }
 
-  static func makePool(w: Int, h: Int, minCount: Int = 0) -> CVPixelBufferPool? {
+  public static func makePool(w: Int, h: Int, minCount: Int = 0) -> CVPixelBufferPool? {
     var pool: CVPixelBufferPool?
     let poolAttrs: [String: Any]? = minCount > 0 ? [kCVPixelBufferPoolMinimumBufferCountKey as String: minCount] : nil
     let attrs: [String: Any] = [
@@ -531,7 +557,7 @@ public enum CutoutMaker {
     return pool
   }
 
-  private static func allocBuffer(w: Int, h: Int, pool: CVPixelBufferPool?) -> CVPixelBuffer? {
+  public static func allocBuffer(w: Int, h: Int, pool: CVPixelBufferPool?) -> CVPixelBuffer? {
     var pb: CVPixelBuffer?
     if let pool {
       CVPixelBufferPoolCreatePixelBuffer(nil, pool, &pb)
@@ -543,7 +569,7 @@ public enum CutoutMaker {
 
   /// Copies or scales/rotates a decoded BGRA buffer into an upright `w × h` pooled buffer so concurrent Vision
   /// workers own independent buffers and avoid `CIContext` round-trips for unrotated clips.
-  static func prepareUpright(_ pb: CVPixelBuffer, w: Int, h: Int, plainUpright: Bool, upright: CGAffineTransform,
+  public static func prepareUpright(_ pb: CVPixelBuffer, w: Int, h: Int, plainUpright: Bool, upright: CGAffineTransform,
                              frame: CGRect, pool: CVPixelBufferPool?, ctx: CIContext) -> CVPixelBuffer? {
     guard let dstPB = allocBuffer(w: w, h: h, pool: pool) else { return nil }
     if plainUpright && CVPixelBufferGetPixelFormatType(pb) == kCVPixelFormatType_32BGRA {
@@ -565,7 +591,7 @@ public enum CutoutMaker {
 
   /// Fast Vision foreground cut-out directly from an upright BGRA `CVPixelBuffer`, converting Vision's Float32
   /// scaled mask to `w × h` bytes via `vDSP`/`vImage` (no `CIContext` GPU sync).
-  static func foreground(pb: CVPixelBuffer, w: Int, h: Int) -> [UInt8] {
+  public static func foreground(pb: CVPixelBuffer, w: Int, h: Int) -> [UInt8] {
     var out = [UInt8](repeating: 0, count: w * h)
     let req = VNGenerateForegroundInstanceMaskRequest()
     let handler = VNImageRequestHandler(cvPixelBuffer: pb, options: [:])
@@ -583,7 +609,7 @@ public enum CutoutMaker {
   private static let personSegmentationLock = NSLock()
 
   /// Fast Vision person foreground mask directly from an upright BGRA `CVPixelBuffer` (`CutoutQuality.fast`).
-  static func fastPersonForeground(pb: CVPixelBuffer, w: Int, h: Int) -> [UInt8] {
+  public static func fastPersonForeground(pb: CVPixelBuffer, w: Int, h: Int) -> [UInt8] {
     var out = [UInt8](repeating: 0, count: w * h)
     let maskPB: CVPixelBuffer? = personSegmentationLock.withLock {
       let req = VNGeneratePersonSegmentationRequest()
@@ -667,7 +693,7 @@ public enum CutoutMaker {
   }
 
   /// Fast BGRA → `w × h` luma bytes using `vImage` (no `CIContext` GPU sync).
-  static func fastLuma(_ pb: CVPixelBuffer, w: Int, h: Int) -> [UInt8] {
+  public static func fastLuma(_ pb: CVPixelBuffer, w: Int, h: Int) -> [UInt8] {
     let sw = CVPixelBufferGetWidth(pb), sh = CVPixelBufferGetHeight(pb)
     var full = [UInt8](repeating: 0, count: sw * sh)
     CVPixelBufferLockBaseAddress(pb, .readOnly)
@@ -697,7 +723,7 @@ public enum CutoutMaker {
   }
 
   /// Apple's cut-out of everything in front (all its instances), w × h bytes; all clear when it finds nothing.
-  static func foreground(_ img: CIImage, w: Int, h: Int, ctx: CIContext) -> [UInt8] {
+  public static func foreground(_ img: CIImage, w: Int, h: Int, ctx: CIContext) -> [UInt8] {
     var out = [UInt8](repeating: 0, count: w * h)
     let req = VNGenerateForegroundInstanceMaskRequest()
     let handler = VNImageRequestHandler(ciImage: img, options: [.ciContext: ctx])
@@ -1122,6 +1148,28 @@ public struct StrokeTrack: Codable, Sendable, Equatable {
   /// Nil in a track made before this, or for a stroke that isn't Quick brush.
   public var shapes: [[[[Double]]]?]?
 
+  /// Optional soft 8-bit alpha mattes (`w × h`, rows top-first, one per entry in `times`) persisted alongside
+  /// the `.vastroke` JSON in a `.vasmatte` (`MaskFile`) sidecar. Not encoded in JSON.
+  public struct MatteFrames: Sendable {
+    public let w: Int, h: Int
+    public let frames: [[UInt8]]
+    public init(w: Int, h: Int, frames: [[UInt8]]) { self.w = w; self.h = h; self.frames = frames }
+  }
+  public var pendingMattes: MatteFrames?
+
+  private final class MatteBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private let file: MaskFile
+    init(_ file: MaskFile) { self.file = file }
+    func image(at t: Double) -> CIImage? {
+      lock.withLock {
+        let clamped = min(max(t, file.from), file.to)
+        return file.image(at: clamped)
+      }
+    }
+  }
+  private var loadedMatte: MatteBox?
+
   private enum CodingKeys: String, CodingKey { case times, x, y, scale, turn, center, shapes }
 
   public static func == (lhs: StrokeTrack, rhs: StrokeTrack) -> Bool {
@@ -1131,14 +1179,35 @@ public struct StrokeTrack: Codable, Sendable, Equatable {
   }
 
   public init(times: [Double], x: [Double], y: [Double], scale: [Double]? = nil, turn: [Double]? = nil, center: [Double]? = nil,
-              shapes: [[[[Double]]]?]? = nil) {
+              shapes: [[[[Double]]]?]? = nil, pendingMattes: MatteFrames? = nil) {
     self.times = times; self.x = x; self.y = y; self.scale = scale; self.turn = turn; self.center = center
-    self.shapes = shapes
+    self.shapes = shapes; self.pendingMattes = pendingMattes
   }
 
-  /// Removes a `.vastroke` file.
+  /// Whether this track carries a soft 8-bit alpha matte (either loaded from its `.vasmatte` sidecar or pending write).
+  public var hasSoftMatte: Bool { loadedMatte != nil || pendingMattes != nil }
+
+  /// The soft 8-bit alpha matte at source time `t` (clamped to the track's ends), or `nil` for vector-only tracks.
+  public func matteImage(at t: Double) -> CIImage? {
+    if let loadedMatte { return loadedMatte.image(at: t) }
+    guard let pending = pendingMattes, pending.w > 0, pending.h > 0,
+          pending.frames.count == times.count, !times.isEmpty else { return nil }
+    var lo = 0, hi = times.count - 1
+    while lo < hi { let mid = (lo + hi) / 2; if times[mid] < t { lo = mid + 1 } else { hi = mid } }
+    let i = lo > 0 && abs(times[lo - 1] - t) <= abs(times[lo] - t) ? lo - 1 : lo
+    let bytes = pending.frames[i]
+    guard bytes.count == pending.w * pending.h else { return nil }
+    return CIImage(bitmapData: Data(bytes), bytesPerRow: pending.w,
+                   size: CGSize(width: pending.w, height: pending.h), format: .L8, colorSpace: nil)
+  }
+
+  /// Companion soft alpha sidecar URL (`<stroke>.vastroke.vasmatte`) stored next to a `.vastroke` track.
+  public static func matteURL(for trackURL: URL) -> URL { trackURL.appendingPathExtension("vasmatte") }
+
+  /// Removes a `.vastroke` file and its companion `.vasmatte` soft alpha sidecar (if any).
   public static func remove(_ trackURL: URL) {
     try? FileManager.default.removeItem(at: trackURL)
+    try? FileManager.default.removeItem(at: matteURL(for: trackURL))
   }
 
   /// The kept shape worked out on the frame nearest source time t (`shapes`), and which frame that is; nil where none was
@@ -1189,11 +1258,35 @@ public struct StrokeTrack: Codable, Sendable, Equatable {
   private func blend(_ v: [Double], _ at: (lo: Int, hi: Int, k: Double)) -> Double { v[at.lo] + (v[at.hi] - v[at.lo]) * at.k }
 
   public static func read(_ url: URL) -> StrokeTrack? {
-    guard let data = try? Data(contentsOf: url) else { return nil }
-    return try? JSONDecoder().decode(StrokeTrack.self, from: data)
+    guard let data = try? Data(contentsOf: url),
+          var track = try? JSONDecoder().decode(StrokeTrack.self, from: data) else { return nil }
+    let mattePath = matteURL(for: url)
+    if FileManager.default.fileExists(atPath: mattePath.path), let file = try? MaskFile(mattePath) {
+      track.loadedMatte = MatteBox(file)
+    }
+    return track
   }
 
   public func write(_ url: URL) throws {
+    let matteDest = Self.matteURL(for: url)
+    if let pending = pendingMattes, pending.w > 0, pending.h > 0,
+       pending.frames.count == times.count, !times.isEmpty {
+      let tmp = matteDest.appendingPathExtension("tmp")
+      let writer = try MaskFile.Writer(tmp, w: pending.w, h: pending.h)
+      do {
+        for (i, frame) in pending.frames.enumerated() {
+          try writer.add(frame, time: times[i])
+        }
+        try writer.finish()
+      } catch {
+        writer.cancel()
+        throw error
+      }
+      try? FileManager.default.removeItem(at: matteDest)
+      try FileManager.default.moveItem(at: tmp, to: matteDest)
+    } else {
+      try? FileManager.default.removeItem(at: matteDest)
+    }
     try JSONEncoder().encode(self).write(to: url, options: .atomic)
   }
 }
@@ -1225,7 +1318,7 @@ extension Cutout {
   nonisolated(unsafe) private static var shapeCache: [String: CIImage] = [:]
   nonisolated(unsafe) private static var shapeBytes = 0
   private static let graySpace = CGColorSpaceCreateDeviceGray()
-  static let maskContext = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull()])
+  public static let maskContext = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull()])
 
   /// Draws `s` into `baseAddress` (`w × h` single-channel grey bytes, rows top first, hard-edged).
   private static func drawStroke(_ s: EditDocument.Stroke, into baseAddress: UnsafeMutableRawPointer?, w: Int, h: Int) {
@@ -1256,7 +1349,7 @@ extension Cutout {
   }
 
   /// A stroke drawn at `w` × `h` (grey, white where it went, rows top first), hard-edged.
-  static func strokeBytes(_ s: EditDocument.Stroke, w: Int, h: Int) -> [UInt8] {
+  public static func strokeBytes(_ s: EditDocument.Stroke, w: Int, h: Int) -> [UInt8] {
     var out = [UInt8](repeating: 0, count: w * h)
     out.withUnsafeMutableBytes { drawStroke(s, into: $0.baseAddress, w: w, h: h) }
     return out
@@ -1328,6 +1421,18 @@ extension Cutout {
     var m = mask.composited(over: black)
     for s in strokes {
       let followed = s.follows ? track(s.id) : nil
+      if s.reshapes, let soft = followed?.matteImage(at: t) {
+        let se = soft.extent
+        if se.width > 0, se.height > 0 {
+          let placed = soft.transformed(by: CGAffineTransform(scaleX: e.width / se.width, y: e.height / se.height)
+            .concatenating(CGAffineTransform(translationX: e.minX, y: e.minY))).composited(over: black)
+          m = s.erase == true
+            ? placed.applyingFilter("CIColorInvert").applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: m])
+            : placed.applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: m])
+          m = m.cropped(to: e)
+          continue
+        }
+      }
       // a Quick brush stroke's shape worked out on this frame: painted as it is there, not moved (empty: left the frame);
       // an exact outline's own is painted, even where an older track holds shapes worked out for it
       if s.reshapes, let found = followed?.shape(at: t) {
@@ -1373,7 +1478,7 @@ extension Cutout {
 /// than as it was.
 public enum StrokeTracker {
   /// How big the frames are read: the long side.
-  static let side = 480.0
+  public static let side = 480.0
   /// Frames either side for the steadying mean.
   static let reach = 2
   /// Clips longer than this (seconds) stream frames on demand instead of decoding the entire clip into RAM at once.
@@ -1389,6 +1494,12 @@ public enum StrokeTracker {
     // Quick brush: its shape worked out on each frame too, after the track (StrokeShapes.swift); an exact outline (no
     // scribble) is only moved, grown and turned, as given.
     let reshaped = stroke.reshapes
+    if reshaped, let customTrack = CoreExtensions.cutout.trackStroke,
+       let tracked = try await customTrack(CoreExtensions.CutoutStrokeRequest(
+         clip: clip, from: from, to: to, rotate: rotate, stroke: stroke, progress: progress
+       )) {
+      return tracked
+    }
     let (frames, w, h) = try await read(clip, from: from, to: to, rotate: rotate, maxSide: Self.side) { progress?($0 * 0.3) }
     guard !frames.isEmpty else { throw RenderError("no frames in that part of the clip") }
     let start = frames.indices.min { abs(frames[$0].t - stroke.t) < abs(frames[$1].t - stroke.t) }!
@@ -1749,7 +1860,7 @@ public enum StrokeTracker {
   }
 
   /// The clip's frames from…to, upright and scaled to at most `maxSide` on the long edge (BGRA), at most 30 a second; their size.
-  static func read(_ clip: URL, from: Double, to: Double, rotate: Int, maxSide: Double = side,
+  public static func read(_ clip: URL, from: Double, to: Double, rotate: Int, maxSide: Double = side,
                    progress: (Double) -> Void) async throws -> ([(t: Double, buffer: CVPixelBuffer)], Int, Int) {
     let asset = AVURLAsset(url: clip)
     guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw RenderError("no video in the clip") }

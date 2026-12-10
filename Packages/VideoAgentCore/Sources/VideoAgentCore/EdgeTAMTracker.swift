@@ -334,7 +334,7 @@ public enum EdgeTAMTracker {
 
   /// Drops tiny disconnected foreground speckles (`< max(minPixels, largestComponent / 60)`) and fills tiny interior
   /// pinholes (`< max(8, totalArea / 120)`), returning `nil` if nothing remains.
-  static func cleanMask(_ raw: [Bool], w: Int, h: Int, minPixels: Int = 10) -> [Bool]? {
+  public static func cleanMask(_ raw: [Bool], w: Int, h: Int, minPixels: Int = 10) -> [Bool]? {
     let n = w * h
     guard n > 0, raw.count == n else { return nil }
     var visited = [Bool](repeating: false, count: n)

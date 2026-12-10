@@ -14,6 +14,11 @@ import CoreVideo
 import VideoToolbox
 
 final class FrameBetween {
+  #if targetEnvironment(simulator)
+  let size: CGSize = .zero
+  init?(size: CGSize, context: CIContext) { return nil }
+  func frame(_ a: CIImage, _ b: CIImage, at w: Double, hdr: Bool = false) -> CIImage? { nil }
+  #else
   let size: CGSize
   private let processor = VTFrameProcessor()
   private let source: CVPixelBufferPool, destination: CVPixelBufferPool
@@ -55,6 +60,7 @@ final class FrameBetween {
     if failed != nil { broken = true; return nil }
     return CIImage(cvPixelBuffer: out, options: [.colorSpace: space])
   }
+  #endif
 
   /// Reduce image noise across frames: `cur` with the frame made from `prev` and `next` (`w` of the way between them,
   /// where `cur` falls) mixed in where they agree. nil when the processor fails.
@@ -80,6 +86,7 @@ final class FrameBetween {
     return made.applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: cur, kCIInputMaskImageKey: mask]).cropped(to: cur.extent)
   }
 
+  #if !targetEnvironment(simulator)
   private func buffer(_ pool: CVPixelBufferPool, _ img: CIImage?, _ space: CGColorSpace) -> CVPixelBuffer? {
     var pb: CVPixelBuffer?
     CVPixelBufferPoolCreatePixelBuffer(nil, pool, &pb)
@@ -96,4 +103,5 @@ final class FrameBetween {
     CVPixelBufferPoolCreate(nil, nil, a as CFDictionary, &pool)
     return pool
   }
+  #endif
 }

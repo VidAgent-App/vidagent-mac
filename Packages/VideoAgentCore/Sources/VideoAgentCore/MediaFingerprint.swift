@@ -49,6 +49,16 @@ public enum MediaFingerprint {
 
   static func stillFileID(_ path: String) -> String { "file:" + path }
 
+  public static func portableKey(_ media: [String: URL]) -> String {
+    digest(media.keys.sorted().flatMap { id -> [String] in
+      let file = media[id]!.standardizedFileURL.resolvingSymlinksInPath()
+      guard let a = try? FileManager.default.attributesOfItem(atPath: file.path) else { return [id, file.lastPathComponent, "missing"] }
+      let size = (a[.size] as? NSNumber)?.stringValue ?? "unknown"
+      let time = (a[.modificationDate] as? Date).map { String(Int($0.timeIntervalSince1970.rounded(.down))) } ?? "unknown"
+      return [id, file.lastPathComponent, size, time]
+    })
+  }
+
   /// A short identity of one file (its fileKey, cut to 12 hex digits): what a file made from it (ReversedFootage) is
   /// named by, so a replaced source is never read through a copy of the old one.
   public static func shortID(_ url: URL) -> String { String(fileKey(url).prefix(12)) }

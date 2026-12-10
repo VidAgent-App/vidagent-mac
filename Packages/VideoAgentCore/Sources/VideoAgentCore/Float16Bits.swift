@@ -4,12 +4,12 @@ import Foundation
 /// Architecture-portable IEEE-754 binary16 (float16) bit helpers using `UInt16`.
 /// Swift's `Float16` is unavailable in Mac Catalyst universal builds (`x86_64`), whereas Core ML `.float16`
 /// `MLMultiArray` tensors use raw IEEE-754 binary16 (`UInt16`) storage on every architecture.
-enum Float16Bits {
-  static let zero: UInt16 = 0x0000
-  static let one: UInt16 = 0x3C00
+public enum Float16Bits {
+  public static let zero: UInt16 = 0x0000
+  public static let one: UInt16 = 0x3C00
 
   @inline(__always)
-  static func fromFloat(_ value: Float) -> UInt16 {
+  public static func fromFloat(_ value: Float) -> UInt16 {
     #if arch(arm64) && !targetEnvironment(macCatalyst)
     return Float16(value).bitPattern
     #else
@@ -18,7 +18,7 @@ enum Float16Bits {
   }
 
   @inline(__always)
-  static func toFloat(_ bits: UInt16) -> Float {
+  public static func toFloat(_ bits: UInt16) -> Float {
     #if arch(arm64) && !targetEnvironment(macCatalyst)
     return Float(Float16(bitPattern: bits))
     #else
@@ -27,7 +27,7 @@ enum Float16Bits {
   }
 
   /// IEEE-754 binary32 → binary16 conversion with round-to-nearest-even (tested on every architecture).
-  static func encodeIEEE754(_ value: Float) -> UInt16 {
+  public static func encodeIEEE754(_ value: Float) -> UInt16 {
     let bits = value.bitPattern
     let sign = UInt16((bits >> 16) & 0x8000)
     let exp = Int((bits >> 23) & 0xFF)
@@ -68,7 +68,7 @@ enum Float16Bits {
   }
 
   /// IEEE-754 binary16 → binary32 conversion (handles normals, subnormals, signed zeros, ±Inf, NaN).
-  static func decodeIEEE754(_ h: UInt16) -> Float {
+  public static func decodeIEEE754(_ h: UInt16) -> Float {
     let sign = UInt32(h & 0x8000) << 16
     let exp = Int((h >> 10) & 0x1F)
     let mant = UInt32(h & 0x03FF)
@@ -96,7 +96,7 @@ enum Float16Bits {
 
   /// SIMD-accelerated contiguous conversion of `count` float16 values (`UInt16`) into `Float`.
   @discardableResult
-  static func convertToFloat(_ src: UnsafeRawPointer, into dst: UnsafeMutablePointer<Float>, count: Int) -> Bool {
+  public static func convertToFloat(_ src: UnsafeRawPointer, into dst: UnsafeMutablePointer<Float>, count: Int) -> Bool {
     guard count > 0 else { return true }
     var sBuf = vImage_Buffer(
       data: UnsafeMutableRawPointer(mutating: src),
@@ -115,7 +115,7 @@ enum Float16Bits {
 
   /// SIMD-accelerated contiguous conversion of `count` `Float` values into float16 (`UInt16`).
   @discardableResult
-  static func convertFromFloat(_ src: UnsafePointer<Float>, into dst: UnsafeMutableRawPointer, count: Int) -> Bool {
+  public static func convertFromFloat(_ src: UnsafePointer<Float>, into dst: UnsafeMutableRawPointer, count: Int) -> Bool {
     guard count > 0 else { return true }
     var sBuf = vImage_Buffer(
       data: UnsafeMutableRawPointer(mutating: src),

@@ -14,6 +14,12 @@ import CoreImage
 /// and Filters), inside its Mask. The saved video and the editor's preview both draw it here, so they draw the same.
 public enum ClipOverlayPictures {
 
+  public static func frameAround(_ box: CGRect, place: Keyframes.OverlayPlace, aspect: Double) -> CGRect? {
+    guard box.width > 0, box.height > 0, place.size > 0.001, aspect.isFinite, aspect > 0 else { return nil }
+    let w = box.width / place.size, h = w * aspect
+    return CGRect(x: box.midX - place.x * w, y: box.midY + place.y * h - h, width: w, height: h)
+  }
+
   /// What a video overlay shows of its picture: its crop (the clip's own upright pixels, y down; nil: all of it) and
   /// Crop's Rotate inside it. The editor's preview hands it to each frame its player draws (`playerFrame`).
   public struct Part: Equatable, Sendable {

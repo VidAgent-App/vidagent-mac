@@ -78,6 +78,17 @@ public final class SuperScaler {
     return "Adds detail when you save: this \(what) is shown \(String(format: "%.1f", enlargement))× bigger than it was filmed."
   }
 
+  #if targetEnvironment(simulator)
+  public static func available(_ size: CGSize, video: Bool) -> Bool { false }
+  public static func offered(_ size: CGSize) -> [Double] { [] }
+  public static var photoModelReady: Bool { false }
+  public static var photoModelSupported: Bool { false }
+  public static func preparePhotoModel(within seconds: Double = 90) async -> Bool { false }
+  public static func secondsAFrame(_ size: CGSize, video: Bool, factor: Double = 4, context: CIContext) -> Double? { nil }
+  public init?(size: CGSize, video: Bool, factor: Double = 4, context: CIContext) { return nil }
+  public func scaled(_ img: CIImage) -> CIImage? { nil }
+  public var broken: Bool { true }
+  #else
   private let processor = VTFrameProcessor()
   private let source: CVPixelBufferPool, destination: CVPixelBufferPool
   private let ctx: CIContext
@@ -266,4 +277,5 @@ public final class SuperScaler {
     CVPixelBufferPoolCreate(nil, nil, a as CFDictionary, &pool)
     return pool
   }
+  #endif
 }

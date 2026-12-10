@@ -1,4 +1,5 @@
 // Built-in clip entrance, exit, and camera-motion animations.
+// Additional named presets and combo curves may be registered via CoreExtensions.
 import Foundation
 import CoreImage
 
@@ -36,11 +37,23 @@ public enum ClipAnimations {
   public struct Preset: Identifiable, Sendable {
     public let id: String; public let name: String; public let length: Double; public let category: String
     public let words: [String]
+    public init(id: String, name: String, length: Double, category: String, words: [String] = []) {
+      self.id = id; self.name = name; self.length = length; self.category = category; self.words = words
+    }
     public var searchItem: LibrarySearch.Item { .init(name: name, category: category, words: words) }
   }
-  public static let presets: [Preset] = []
-  public static func isPreset(_ kind: String?) -> Bool { false }
-  public static func preset(_ kind: String) -> Preset? { nil }
+
+  public static var presets: [Preset] {
+    VideoEffects.all.compactMap { t in
+      guard let length = t.length, t.hidden != true, t.pack != true else { return nil }
+      return Preset(id: t.id, name: t.name, length: length, category: t.category, words: t.words ?? [])
+    }
+  }
+  public static func isPreset(_ kind: String?) -> Bool {
+    guard let kind else { return false }
+    return presets.contains { $0.id == kind }
+  }
+  public static func preset(_ kind: String) -> Preset? { presets.first { $0.id == kind } }
 
   public struct Combo: Identifiable, Sendable {
     public let id: String; public let name: String; public let category: String
@@ -51,7 +64,7 @@ public enum ClipAnimations {
     public var searchItem: LibrarySearch.Item { .init(name: name, category: category, words: words) }
   }
 
-  public static let combos: [Combo] = [
+  public static let builtInCombos: [Combo] = [
     .init(id: "combo-zoom-in", name: "Slow zoom in", category: "Zoom", words: ["push in", "grow", "close in"]),
     .init(id: "combo-zoom-out", name: "Slow zoom out", category: "Zoom", words: ["pull back", "shrink", "reveal"]),
     .init(id: "combo-zoom-in-out", name: "Zoom in and out", category: "Zoom", words: ["breathe", "pulse", "push in", "pull back"]),
@@ -68,13 +81,18 @@ public enum ClipAnimations {
     .init(id: "combo-handheld", name: "Handheld", category: "Camera", words: ["shaky", "camera shake", "wobble", "camera"]),
     .init(id: "combo-spin", name: "Spin around", category: "Camera", words: ["rotate", "twirl", "roll", "360", "turn"]),
   ]
-  private static let comboIDs = Set(combos.map(\.id))
-  public static func isCombo(_ kind: String?) -> Bool { kind.map(comboIDs.contains) ?? false }
-  public static func isBasic(_ kind: String) -> Bool { false }
-  public static func movesAnOverlay(_ kind: String) -> Bool { isCombo(kind) }
+
+  public static var combos: [Combo] { CoreExtensions.clipAnimations.extraCombos + builtInCombos }
+  public static func isCombo(_ kind: String?) -> Bool {
+    guard let kind else { return false }
+    return combos.contains { $0.id == kind }
+  }
+  public static func isBasic(_ kind: String) -> Bool { CoreExtensions.clipAnimations.isBasic(kind) }
+  public static func movesAnOverlay(_ kind: String) -> Bool { isCombo(kind) && !isBasic(kind) }
 
   public static func combo(_ kind: String, at elapsed: Double, length: Double) -> State? {
     guard isCombo(kind), length > 0 else { return nil }
+    if let extra = CoreExtensions.clipAnimations.basicComboState(kind, elapsed, length) { return extra }
     let t = min(length, max(0, elapsed)), q = t / length
     func beats(_ period: Double) -> Double { q * max(1, (length / period).rounded()) }
     func eased(_ keys: [(Double, Double)]) -> Double {
@@ -131,7 +149,16 @@ public enum ClipAnimations {
     public var fx: [Double] = []
     public enum Edges: String, Sendable { case none, mirror, wrap }
     public init() {}
-    public var key: String { "\(opacity),\(scale),\(flipX),\(dx),\(dy),\(rotate)" }
+    public var drawsMore: Bool {
+      blurX != 0 || blurY != 0 || zoomBlur != 0 || soft != 0 || corner != 0 || spin != 0 || warp != nil || edges != .none || layers || effect != nil
+    }
+    public var key: String {
+      let base = "\(opacity),\(scale),\(flipX),\(dx),\(dy),\(rotate)"
+      guard drawsMore else { return base }
+      let w = warp.map { $0.map { String(format: "%.4f", $0) }.joined(separator: ",") } ?? ""
+      let f = fx.map { String(format: "%.4f", $0) }.joined(separator: ",")
+      return "\(base)|\(blurX),\(blurY),\(zoomBlur),\(soft),\(corner),\(spin),\(w),\(edges.rawValue),\(layers),\(effect ?? ""),\(f)"
+    }
   }
 
   public static func state(_ kind: String, _ p: Double, out: Bool) -> State {
@@ -171,12 +198,12 @@ public enum ClipAnimations {
     if let combo, let s = self.combo(combo, at: elapsed, length: length) { return s }
     guard enter != nil || exit != nil, length > 0 else { return nil }
     let (inDur, outDur) = durations(enter: enter, exit: exit, length: length)
-    if let enter, elapsed < inDur { return state(enter.kind, elapsed / inDur, out: false) }
-    if let exit, length - elapsed < outDur { return state(exit.kind, (length - elapsed) / outDur, out: true) }
+    if let enter, elapsed < inDur { return isPreset(enter.kind) ? State() : state(enter.kind, elapsed / inDur, out: false) }
+    if let exit, length - elapsed < outDur { return isPreset(exit.kind) ? State() : state(exit.kind, (length - elapsed) / outDur, out: true) }
     return nil
   }
 
-  static func durations(enter: EditDocument.ClipMotion?, exit: EditDocument.ClipMotion?, length: Double) -> (Double, Double) {
+  public static func durations(enter: EditDocument.ClipMotion?, exit: EditDocument.ClipMotion?, length: Double) -> (Double, Double) {
     var inDur = enter.map { max(0.01, $0.dur) } ?? 0, outDur = exit.map { max(0.01, $0.dur) } ?? 0
     if inDur + outDur > length {
       let k = length / (inDur + outDur)
@@ -188,11 +215,14 @@ public enum ClipAnimations {
   public static func marks(enter: EditDocument.ClipMotion?, exit: EditDocument.ClipMotion?, combo: String? = nil, length: Double) -> (enter: Double, exit: Double) {
     guard length > 0, !isCombo(combo), enter != nil || exit != nil else { return (0, 0) }
     let (inDur, outDur) = durations(enter: enter, exit: exit, length: length)
-    return (inDur, outDur)
+    return (inDur, exit.map { isPreset($0.kind) } == true ? 0 : outDur)
   }
 
   public static func presetIn(enter: EditDocument.ClipMotion?, exit: EditDocument.ClipMotion?, combo: String? = nil, at elapsed: Double, length: Double) -> (kind: String, elapsed: Double, dur: Double)? {
-    nil
+    guard let enter, isPreset(enter.kind), !isCombo(combo), length > 0, elapsed >= 0 else { return nil }
+    let (inDur, _) = durations(enter: enter, exit: exit, length: length)
+    guard elapsed < inDur else { return nil }
+    return (enter.kind, elapsed, inDur)
   }
 
   public static func move(_ s: State, output: CGSize) -> CGAffineTransform {
@@ -203,6 +233,8 @@ public enum ClipAnimations {
   }
 
   public static func applied(_ img: CIImage, _ s: State, output: CGSize) -> CIImage {
-    img.transformed(by: Self.move(s, output: output))
+    let move = Self.move(s, output: output)
+    if s.drawsMore, let drawn = CoreExtensions.clipAnimations.drawMore(img, s, move, output) { return drawn }
+    return img.transformed(by: move)
   }
 }

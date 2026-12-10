@@ -369,4 +369,10 @@ extension TimelineCut {
     // (the sound's own marks aside: Beats on a sound, TrackBeats.swift)
     return BeatsListen(piece: p, start: start, lane: lane, stretches: lane.map { c in tracks.filter { $0.clip == c }.map { var t = $0; t.beatMarks = nil; return t } } ?? [])
   }
+
+  /// The lane sound playing under piece `i`, if any.
+  public func laneSoundUnder(_ i: Int) -> String? {
+    guard pieces.indices.contains(i) else { return nil }
+    return laneSound(under: starts[i], starts[i] + pieces[i].length)
+  }
 }

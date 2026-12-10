@@ -472,7 +472,7 @@ public enum ChunkedRender {
           }
         } else { ids.formUnion(e.images) }
       }
-      _ = t
+      ids.formUnion(CoreExtensions.effects.chunkedExtraSources(doc, renderer, e, t))
     }
     return ids
   }
@@ -500,7 +500,7 @@ public enum ChunkedRender {
     return ids
   }
 
-  private static func nativeSources(_ doc: EditDocument, renderer: Renderer, at t: Double) -> Set<String> {
+  public static func nativeSources(_ doc: EditDocument, renderer: Renderer, at t: Double) -> Set<String> {
     var ids = Set<String>()
     if let fi = renderer.activeFreeze(at: t) {
       let freeze = doc.freezes[fi]

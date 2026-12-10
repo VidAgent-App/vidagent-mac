@@ -48,9 +48,11 @@ public enum CaptionPainter {
   nonisolated(unsafe) public static var tuning = Tuning()
 
   /// What a sprite needs: the painted image of capture px `rect` (whole px) of a frame drawn at `z` capture px per
+  public enum Target: Sendable { case device, simulator }
+
   /// composition px. `fontFile` turns a face's URL (va://font/<file>) into its file.
   /// `dpr`: WebKit's device scale factor (the screen's scale: what it rounds layout to, whatever the page's zoom).
-  public static func paint(_ list: CaptionDisplayList, z: Double, dpr: Double, rect: CGRect, fontFile: (String) -> URL?) throws -> CGImage {
+  public static func paint(_ list: CaptionDisplayList, z: Double, dpr: Double, rect: CGRect, on target: Target = .device, fontFile: (String) -> URL?) throws -> CGImage {
     let w = Int(rect.width), h = Int(rect.height)
     guard w > 0, h > 0, let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                             bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else {
@@ -65,7 +67,7 @@ public enum CaptionPainter {
     ctx.setAllowsFontSmoothing(false); ctx.setShouldSmoothFonts(false)
     ctx.setAllowsFontSubpixelPositioning(true); ctx.setShouldSubpixelPositionFonts(true)
     ctx.setAllowsFontSubpixelQuantization(true); ctx.setShouldSubpixelQuantizeFonts(true)
-    var painter = Painter(list: list, ctx: ctx, z: z, dpr: tuning.snapDPR > 0 ? tuning.snapDPR : dpr, fonts: FontBook(faces: list.faces, file: fontFile))
+    var painter = Painter(list: list, ctx: ctx, z: z, dpr: tuning.snapDPR > 0 ? tuning.snapDPR : dpr, fonts: FontBook(faces: list.faces, file: fontFile), target: target)
     try painter.paint()
     guard let img = ctx.makeImage() else { throw CaptionPaintError("no image") }
     return img
@@ -251,9 +253,10 @@ private struct Painter {
   struct Frame { var toComp: CGAffineTransform; var origin: CGPoint; var sub: CGPoint }
   var frames: [Frame] = [Frame(toComp: .identity, origin: .zero, sub: .zero)]
   var frameOf: [Int] = []
+  let target: CaptionPainter.Target
 
-  init(list: CaptionDisplayList, ctx: CGContext, z: Double, dpr: Double, fonts: FontBook) {
-    self.list = list; self.ctx = ctx; self.z = z; self.dpr = dpr; self.fonts = fonts
+  init(list: CaptionDisplayList, ctx: CGContext, z: Double, dpr: Double, fonts: FontBook, target: CaptionPainter.Target) {
+    self.list = list; self.ctx = ctx; self.z = z; self.dpr = dpr; self.fonts = fonts; self.target = target
   }
   private func snap(_ v: Double) -> Double { Double(Float((v * dpr).rounded()) / Float(dpr)) }
   private static func layoutUnits(_ v: Double) -> Double { (v * 64).rounded(.towardZero) / 64 }
@@ -460,7 +463,7 @@ private struct Painter {
       ctx.setFillColor(color)
       var pos = xs.map { CGPoint(x: x + $0 + dx, y: -(baseline + dy)) }       // text space is flipped back to y up
       let m = ctx.ctm
-      if m.b == 0 && m.c == 0 {
+      if target == .device && m.b == 0 && m.c == 0 {
         // CG floors a glyph's device y (y up); WebKit on a device sends one exactly on the boundary to the pixel below
         pos = pos.map { p in
           let d = CGPoint(x: p.x, y: -p.y).applying(m)
@@ -493,7 +496,7 @@ private struct Painter {
       var v = CGSize(width: sh.x, height: sh.y - extra).applying(linear)
       v.width += v.width > 0 ? 1.0 / 128 : v.width < 0 ? -1.0 / 128 : 0
       v.height += v.height > 0 ? 1.0 / 128 : v.height < 0 ? -1.0 / 128 : 0
-      if sh.blur * small >= 2 {        // a small blur (spotlight's 1 px) still matches CG's shadow
+      if target == .device && sh.blur * small >= 2 {        // a small blur (spotlight's 1 px) still matches CG's shadow
         ctx.restoreGState()
         gaussianShadow(sh.color, offset: v, extra: extra, sigma: sh.blur * small / 2, glyphs: glyphs, font: font, xs: xs, x: x, baseline: baseline)
         continue

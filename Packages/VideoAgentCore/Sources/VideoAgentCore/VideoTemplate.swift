@@ -66,10 +66,12 @@ public struct VideoTemplate: Codable, Sendable, Equatable, Identifiable {
     public var frameHeight: Int
     /// Whether its own sound is heard in the template (not muted).
     public var audible: Bool
+    /// Optional bundled clip path for a template slot (`originals/slot-<n>.mp4`), nil when absent.
+    public var original: String?
 
-    public init(number: Int, seconds: Double, footage: Double, kind: Kind, at: Double, pieces: Int = 1, frameWidth: Int = 0, frameHeight: Int = 0, audible: Bool = false) {
+    public init(number: Int, seconds: Double, footage: Double, kind: Kind, at: Double, pieces: Int = 1, frameWidth: Int = 0, frameHeight: Int = 0, audible: Bool = false, original: String? = nil) {
       self.number = number; self.seconds = seconds; self.footage = footage; self.kind = kind; self.at = at; self.pieces = pieces
-      self.frameWidth = frameWidth; self.frameHeight = frameHeight; self.audible = audible
+      self.frameWidth = frameWidth; self.frameHeight = frameHeight; self.audible = audible; self.original = original
     }
     public init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -82,6 +84,7 @@ public struct VideoTemplate: Codable, Sendable, Equatable, Identifiable {
       frameWidth = (try? c.decodeIfPresent(Int.self, forKey: .frameWidth)) ?? 0
       frameHeight = (try? c.decodeIfPresent(Int.self, forKey: .frameHeight)) ?? 0
       audible = (try? c.decodeIfPresent(Bool.self, forKey: .audible)) ?? false
+      original = (try? c.decodeIfPresent(String.self, forKey: .original)) ?? nil
     }
     /// The picture it was made from, nil when its size wasn't known.
     public var frame: CGSize? { frameWidth > 0 && frameHeight > 0 ? CGSize(width: frameWidth, height: frameHeight) : nil }
@@ -236,6 +239,18 @@ extension VideoTemplate {
     public var edit: [String: Any]
     /// The ids of the media the template carries (each is in `template.media` once its file is known).
     public var carried: [String]
+    /// Source ranges for each slot's original footage, keyed by slot number.
+    public var originals: [Int: Original] = [:]
+  }
+
+  public struct Original: Sendable, Equatable {
+    public var clip: String
+    public var photo: Bool
+    public var start: Double
+    public var length: Double
+    public init(clip: String, photo: Bool, start: Double, length: Double) {
+      self.clip = clip; self.photo = photo; self.start = start; self.length = length
+    }
   }
 
   /// The media `make` would keep in the template rather than turn into slots when nobody says (`keep` nil): an overlay
@@ -306,7 +321,7 @@ extension VideoTemplate {
       let a = x.map { uses[$0] }.min(by: Use.earlier)!, b = y.map { uses[$0] }.min(by: Use.earlier)!
       return Use.earlier(a, b)
     }
-    var slots: [Slot] = [], numberOf: [Int: Int] = [:], base: [Int: Double] = [:]
+    var slots: [Slot] = [], numberOf: [Int: Int] = [:], base: [Int: Double] = [:], originals: [Int: Original] = [:]
     for (n, members) in ordered.enumerated() {
       let us = members.map { uses[$0] }, number = n + 1
       let first = us.min(by: Use.earlier)!
@@ -316,6 +331,8 @@ extension VideoTemplate {
       slots.append(Slot(number: number, seconds: TimelineCut.round(to - from), footage: TimelineCut.round(f1 - f0), kind: first.photo ? .photo : .video,
                         at: TimelineCut.round(from), pieces: us.count, frameWidth: size?.width ?? 0, frameHeight: size?.height ?? 0,
                         audible: us.contains(where: \.audible)))
+      originals[number] = Original(clip: first.clip, photo: first.photo, start: first.photo ? 0 : TimelineCut.micro(f0),
+                                   length: TimelineCut.round(first.photo ? to - from : f1 - f0))
       for m in members { numberOf[m] = number; base[m] = f0 }
     }
 
@@ -416,7 +433,7 @@ extension VideoTemplate {
     var template = VideoTemplate(id: id, title: title, created: now, duration: TimelineCut.round(made.videoLength), width: shape.width, height: shape.height,
                                  fps: made.fps, slots: slots, dropped: notes)
     template.fonts = Array(Set(((out["texts"] as? [[String: Any]]) ?? []).compactMap { $0["font"] as? String })).sorted()
-    return Draft(template: template, edit: out, carried: Array(Set(carried)).sorted())
+    return Draft(template: template, edit: out, carried: Array(Set(carried)).sorted(), originals: originals)
   }
 
   /// A stretch of footage the edit shows.
@@ -698,7 +715,7 @@ extension VideoTemplate {
   }
 
   /// What a photo in a video's place can't have: a speed, a sound, or anything made of its movement.
-  static let videoOnly = ["speed", "changePitch", "curve", "velocity", "smooth", "reverse", "voiceFilter", "motionBlur", "gainDb", "preMuteGainDb", "normalizeDb", "channelMode"]
+  public static let videoOnly = ["speed", "changePitch", "curve", "velocity", "smooth", "reverse", "voiceFilter", "motionBlur", "gainDb", "preMuteGainDb", "normalizeDb", "channelMode"]
 
   /// A crop made on a picture `from` big, as the same view of one `to` big: the same shape, the same zoom (how much of
   /// the largest box of that shape it shows) about the same point, kept inside the picture.
@@ -713,14 +730,14 @@ extension VideoTemplate {
     return CGRect(x: (x * 100).rounded() / 100, y: (y * 100).rounded() / 100, width: (w * 100).rounded() / 100, height: (h * 100).rounded() / 100)
   }
   /// Whether a box is all of a picture (within a pixel): no crop to write.
-  static func whole(_ r: CGRect, of size: CGSize) -> Bool {
+  public static func whole(_ r: CGRect, of size: CGSize) -> Bool {
     abs(r.minX) < 1 && abs(r.minY) < 1 && abs(r.width - size.width) < 1 && abs(r.height - size.height) < 1
   }
-  static func rect(_ d: [String: Any]) -> CGRect? {
+  public static func rect(_ d: [String: Any]) -> CGRect? {
     guard let x = TimelineCut.num(d["x"]), let y = TimelineCut.num(d["y"]), let w = TimelineCut.num(d["w"]), let h = TimelineCut.num(d["h"]), w > 0, h > 0 else { return nil }
     return CGRect(x: x, y: y, width: w, height: h)
   }
-  static func box(_ r: CGRect?) -> [String: Any]? {
+  public static func box(_ r: CGRect?) -> [String: Any]? {
     func hundredth(_ v: CGFloat) -> Double { (Double(v) * 100).rounded() / 100 }
     return r.map { ["x": hundredth($0.minX), "y": hundredth($0.minY), "w": hundredth($0.width), "h": hundredth($0.height)] }
   }
@@ -742,7 +759,7 @@ extension VideoTemplate {
 
   /// A path with every link in it followed (realpath), for what exists of it, and the rest as written: where it really
   /// leads, `/private` and all, so two paths compare the same way whichever spelling they came in.
-  static func canonical(_ url: URL) -> String {
+  public static func canonical(_ url: URL) -> String {
     var at = url.standardizedFileURL, tail: [String] = []
     while !FileManager.default.fileExists(atPath: at.path) && at.path != "/" { tail.insert(at.lastPathComponent, at: 0); at = at.deletingLastPathComponent() }
     var real = at.path

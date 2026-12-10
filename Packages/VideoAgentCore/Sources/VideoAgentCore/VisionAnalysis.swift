@@ -7,6 +7,11 @@ import CoreML
 
 func faceRequest() -> VNDetectFaceRectanglesRequest {
   let r = VNDetectFaceRectanglesRequest()
+  #if targetEnvironment(simulator)
+  if let cpu = MLComputeDevice.allComputeDevices.first(where: { if case .cpu = $0 { return true }; return false }) {
+    r.setComputeDevice(cpu, for: .main)
+  }
+  #endif
   return r
 }
 

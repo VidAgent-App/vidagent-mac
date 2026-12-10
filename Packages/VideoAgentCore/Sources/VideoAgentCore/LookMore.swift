@@ -5,7 +5,7 @@ import CoreImage
 import CoreGraphics
 import Vision
 
-extension Renderer {
+public extension Renderer {
   // MARK: devices
 
   /// A device around a card: "phone" (a dark bezel with a notch), "window" (a light title bar with three dots).

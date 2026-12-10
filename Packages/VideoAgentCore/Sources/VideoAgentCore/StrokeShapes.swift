@@ -711,7 +711,7 @@ extension StrokeTracker {
   /// found here must also be the same thing (`sameThing`) as the stroke's own fill: the editor's snap saw the cut-out so
   /// far (what's kept already isn't filled again), this doesn't, so the two can differ (a Quick brush over Auto removal
   /// filling only the hills): then it's taken as not the land, and no frame jumps out to the whole of it.
-  static func keepsLand(_ s: EditDocument.Stroke, picture: QuickBrush.Picture, subjects: [[UInt8]]?) -> Bool {
+  public static func keepsLand(_ s: EditDocument.Stroke, picture: QuickBrush.Picture, subjects: [[UInt8]]?) -> Bool {
     guard s.erase != true, s.fill?.isEmpty == false else { return false }
     var scribble = s
     scribble.fill = nil

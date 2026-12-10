@@ -4,7 +4,7 @@ import PackageDescription
 
 let package = Package(
   name: "VideoAgentCore",
-  platforms: [.macCatalyst(.v26), .macOS(.v26)],   // the Mac app (Mac Catalyst) and the command-line tools
+  platforms: [.iOS(.v26), .macCatalyst(.v26), .macOS(.v26)],   // Apple Darwin platforms for the engine library and CLI tools
   products: [.library(name: "VideoAgentCore", targets: ["VideoAgentCore"])],
   targets: [
     .target(

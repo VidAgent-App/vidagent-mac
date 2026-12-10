@@ -5,6 +5,140 @@ import Foundation
 import CoreGraphics
 
 extension TimelineCut {
+  /// One slot of the template a video was filled from, as the video has it now.
+  public struct TemplateSlot: Identifiable, Equatable, Sendable {
+    public var number: Int
+    public var id: Int { number }
+    public var pieces: [Int]
+    public var overlays: [Int]
+    public var clip: String
+    public var photo: Bool
+    public var from: Double
+    public var seconds: Double
+    public var start: Double
+    public var footage: Double
+  }
+
+  /// What a slot is filled with: a clip of the video's media.
+  public struct SlotFootage: Equatable, Sendable {
+    public var clip: String
+    public var photo: Bool
+    public var start: Double
+    public var length: Double?
+    public var frame: CGSize?
+    public init(clip: String, photo: Bool, start: Double = 0, length: Double? = nil, frame: CGSize? = nil) {
+      self.clip = clip; self.photo = photo; self.start = start; self.length = length; self.frame = frame
+    }
+  }
+
+  /// The slots of the template this video was filled from, by number; empty for a video that wasn't.
+  public var templateSlots: [TemplateSlot] {
+    var byNumber: [Int: (pieces: [Int], overlays: [Int])] = [:]
+    for (i, p) in pieces.enumerated() { if let n = p.slot, !p.isGap { byNumber[n, default: ([], [])].pieces.append(i) } }
+    for (j, o) in clipOverlays.enumerated() { if let n = o.slot { byNumber[n, default: ([], [])].overlays.append(j) } }
+    let st = starts
+    return byNumber.keys.sorted().map { n in
+      let (ps, os) = byNumber[n]!
+      let froms = ps.map { st[$0] } + os.map { clipOverlays[$0].from }
+      let tos = ps.map { st[$0] + pieces[$0].length } + os.map { clipOverlays[$0].to }
+      let a = (ps.map { pieces[$0].a } + os.map { clipOverlays[$0].a }).min() ?? 0
+      let b = (ps.map { pieces[$0].b } + os.map { clipOverlays[$0].b }).max() ?? 0
+      let from = froms.min() ?? 0
+      return TemplateSlot(number: n, pieces: ps, overlays: os, clip: ps.first.map { pieces[$0].clip } ?? os.first.map { clipOverlays[$0].clip } ?? "",
+                          photo: ps.first.map { pieces[$0].photo } ?? os.first.map { clipOverlays[$0].photo } ?? false,
+                          from: from, seconds: Self.round((tos.max() ?? from) - from), start: a, footage: Self.round(b - a))
+    }
+  }
+
+  /// Swaps one template slot's footage across all its pieces and overlays.
+  @discardableResult
+  public mutating func replaceSlot(_ number: Int, with new: SlotFootage, was: CGSize? = nil) -> Bool {
+    guard let slot = templateSlots.first(where: { $0.number == number }) else { return false }
+    var start = 0.0
+    if !new.photo {
+      if let length = new.length {
+        guard length >= slot.footage - VideoTemplate.slack else { return false }
+        sourceLength[new.clip] = length
+        start = min(max(0, new.start.isFinite ? new.start : 0), max(0, length - slot.footage))
+      } else { start = max(0, new.start.isFinite ? new.start : 0) }
+    }
+    let st = starts, output = CGSize(width: shape.width, height: shape.height)
+    let old = Set(slot.pieces.map { pieces[$0].clip } + slot.overlays.map { clipOverlays[$0].clip })
+    for i in slot.pieces {
+      var p = pieces[i]
+      let wasPhoto = p.photo, length = p.length, map = p.footageMap(), into = Self.round(st[i] - slot.from)
+      let fitted = p.crop.flatMap { c in was.flatMap { w in new.frame.map { VideoTemplate.refit(c.cg, from: w, to: $0) } } }
+      p.clip = new.clip; p.photo = new.photo
+      Self.forget(&p)
+      if new.photo {
+        p.keyframes = Keyframes.tidy(p.keyframes.map { k in
+          var k = k; k.t = Self.round(into + min(length, max(0, wasPhoto ? k.t - p.a : map.timeline(k.t)))); return k
+        })
+        p.a = into; p.b = Self.round(into + length)
+        p.speed = 1; p.changePitch = false; p.curve = nil; p.velocity = nil; p.smooth = nil; p.motionBlur = nil; p.reversed = false
+        p.voiceFilter = nil; p.gainDb = nil; p.normalizeDb = nil; p.channelMode = nil
+        if !wasPhoto { p.pushIn = 0 }
+        p.crop = (fitted ?? (wasPhoto ? nil : new.frame.map { Framing.centred($0, aspect: output.width / max(1, output.height)) })).map(EditDocument.Rect.init)
+      } else {
+        let a = Self.footage(start + (p.a - slot.start), p.speed), shift = a - p.a
+        p.keyframes = Keyframes.tidy(p.keyframes.map { k in var k = k; k.t = Self.micro(k.t + shift); return k })
+        p.b = Self.footage(a + (p.b - p.a), p.speed); p.a = a
+        if wasPhoto { p.pushIn = nil }
+        p.crop = fitted.map(EditDocument.Rect.init)
+      }
+      pieces[i] = p
+    }
+    for j in slot.overlays {
+      var o = clipOverlays[j]
+      let wasPhoto = o.photo, length = o.length
+      let shown = o.crop?.cg ?? was.map { CGRect(origin: .zero, size: $0) }
+      let times = o.keyframes.map { wasPhoto ? $0.t : o.timeline(of: $0.t) - o.from }
+      o.clip = new.clip; o.photo = new.photo
+      o.reframe = nil; o.beatMarks = nil; o.chroma = nil; o.frozen = nil; o.normalizeDb = nil; o.channelMode = nil
+      o.keyframes = o.keyframes.map { k in var k = k; k.chroma = nil; return k }
+      if var q = o.quality { q.stabilize = nil; q.deflicker = nil; q.motion = nil; q.spin = nil; q.light = nil; o.quality = q.isEmpty ? nil : q }
+      if let b = o.background { o.background = Self.forgetStrokes(b) }
+      if new.photo {
+        o.keyframes = Keyframes.tidy(zip(o.keyframes, times).map { k, t in var k = k; k.t = Self.round(min(length, max(0, t))); return k })
+        o.a = 0; o.b = Self.round(length)
+        o.speed = 1; o.curve = nil; o.velocity = nil; o.smooth = nil; o.reversed = false; o.changePitch = false; o.voiceFilter = nil
+        o.motionBlur = nil; o.gainDb = nil; o.preMuteGainDb = nil
+      } else {
+        let a = Self.footage(start + (o.a - slot.start), o.speed), shift = a - o.a
+        o.keyframes = Keyframes.tidy(o.keyframes.map { k in var k = k; k.t = Self.micro(k.t + shift); return k })
+        o.b = Self.footage(a + (o.b - o.a), o.speed); o.a = a
+      }
+      if let shown, let was, let to = new.frame {
+        let fitted = VideoTemplate.refit(shown, from: was, to: to)
+        o.crop = VideoTemplate.whole(fitted, of: to) ? nil : EditDocument.Rect(fitted)
+      } else { o.crop = nil }
+      clipOverlays[j] = o
+    }
+    for clip in old { moveVoice(from: clip, to: new.clip, photo: new.photo) }
+    return true
+  }
+
+  /// Slides one template slot's footage to start at `start`.
+  @discardableResult
+  public mutating func retrimSlot(_ number: Int, to start: Double) -> Bool {
+    guard let slot = templateSlots.first(where: { $0.number == number }), !slot.photo, start.isFinite else { return false }
+    let limit = sourceLength[slot.clip].map { max(0, $0 - slot.footage) } ?? .infinity
+    let by = min(max(0, start), limit) - slot.start
+    guard abs(by) > 0.0005 else { return false }
+    for i in slot.pieces where !pieces[i].photo {
+      let p = pieces[i]
+      pieces[i].a = Self.footage(p.a + by, p.speed); pieces[i].b = Self.footage(p.b + by, p.speed)
+      pieces[i].keyframes = Keyframes.tidy(p.keyframes.map { k in var k = k; k.t = Self.micro(k.t + by); return k })
+      pieces[i].beatMarks = nil; pieces[i].reframe = nil
+    }
+    for j in slot.overlays where !clipOverlays[j].photo {
+      let o = clipOverlays[j]
+      clipOverlays[j].a = Self.footage(o.a + by, o.speed); clipOverlays[j].b = Self.footage(o.b + by, o.speed)
+      clipOverlays[j].keyframes = Keyframes.tidy(o.keyframes.map { k in var k = k; k.t = Self.micro(k.t + by); return k })
+      clipOverlays[j].beatMarks = nil; clipOverlays[j].reframe = nil
+    }
+    return true
+  }
 
   /// A piece without what was only true of the footage it showed (as VideoTemplate.clean takes it off a slot).
   private static func forget(_ p: inout Piece) {

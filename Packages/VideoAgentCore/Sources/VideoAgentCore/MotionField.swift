@@ -1808,6 +1808,7 @@ public enum MotionFields {
   /// Works out and keeps the field of every footage frame showing at `times` (source seconds) that isn't kept yet,
   /// reading the footage once from the first to the last. `progress` 0…1.
   public static func make(_ url: URL, rotate: Int = 0, times: [Double], progress: (@Sendable (Double) -> Void)? = nil) async throws {
+    if failing(url) { throw MotionFieldFailure.interrupted }
     let idx0 = index(folder(url, rotate: rotate))
     let missing = times.filter { shown(idx0, at: $0, exact: true) == nil }.sorted()
     guard let first = missing.first, let last = missing.last else { progress?(1); return }
@@ -1984,6 +1985,14 @@ public enum MotionFields {
     try data.write(to: part)
     try? FileManager.default.removeItem(at: url)
     do { try FileManager.default.moveItem(at: part, to: url) } catch { try? FileManager.default.removeItem(at: part) }
+  }
+
+  /// Tests only: files whose reading fails part-way.
+  nonisolated(unsafe) static var brokenReads: Set<String> = []
+  static func failing(_ url: URL) -> Bool { lock.lock(); defer { lock.unlock() }; return brokenReads.contains(url.resolvingSymlinksInPath().path) }
+  public static func breakReads(_ url: URL, _ on: Bool) {
+    lock.lock(); defer { lock.unlock() }
+    if on { brokenReads.insert(url.resolvingSymlinksInPath().path) } else { brokenReads.remove(url.resolvingSymlinksInPath().path) }
   }
 
   /// Forgets what's kept in memory (tests, after the caches folder is cleared).

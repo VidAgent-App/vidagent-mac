@@ -70,7 +70,7 @@ public enum QuickBrush {
   }
 
   /// A frame as `StrokeTracker.read` gives it (BGRA, `w` × `h`) as a picture (accelerated via vImage/vDSP).
-  static func picture(_ pb: CVPixelBuffer, w: Int, h: Int) -> Picture? {
+  public static func picture(_ pb: CVPixelBuffer, w: Int, h: Int) -> Picture? {
     CVPixelBufferLockBaseAddress(pb, .readOnly); defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
     guard let base = CVPixelBufferGetBaseAddress(pb) else { return nil }
     let row = CVPixelBufferGetBytesPerRow(pb)
@@ -113,6 +113,9 @@ public enum QuickBrush {
   /// `instanceMask` label buffer once instead of converting `CVPixelBuffer → [Float] → CGImage` and invoking
   /// `generateScaledMaskForImage` once per instance. Falls back to `generateScaledMaskForImage` on unexpected formats.
   static func subjects(_ pb: CVPixelBuffer, w: Int, h: Int) -> [[UInt8]]? {
+    #if targetEnvironment(simulator)
+    return nil
+    #else
     guard w > 0, h > 0 else { return nil }
     let req = VNGenerateForegroundInstanceMaskRequest()
     let handler = VNImageRequestHandler(cvPixelBuffer: pb, options: [:])
@@ -154,6 +157,7 @@ public enum QuickBrush {
       return bytes(maskPB, w: w, h: h) ?? cut(CIImage(cvPixelBuffer: maskPB), w: w, h: h)
     }
     return masks.isEmpty ? nil : masks
+    #endif
   }
 
   /// Serializes `VNGeneratePersonInstanceMaskRequest` calls because Apple's Vision person segmentation models share a
@@ -165,6 +169,9 @@ public enum QuickBrush {
   /// because `VNGeneratePersonInstanceMaskRequest.instanceMask` uses a padded 3:4 buffer rather than stretching 1:1 to
   /// the video's aspect ratio. Returns `[]` when Vision runs and sees no people; `nil` on error.
   static func personSubjects(_ pb: CVPixelBuffer, w: Int, h: Int) -> [[UInt8]]? {
+    #if targetEnvironment(simulator)
+    return nil
+    #else
     guard w > 0, h > 0 else { return nil }
     return personLock.withLock {
       let req = VNGeneratePersonInstanceMaskRequest()
@@ -177,6 +184,7 @@ public enum QuickBrush {
       }
       return masks
     }
+    #endif
   }
 
   private static func cgImage(from p: Picture) -> CGImage? {
@@ -201,6 +209,9 @@ public enum QuickBrush {
   /// Individual people Apple's on-device person-instance cut-out sees in the picture, each its own `w` × `h` mask (rows
   /// top first, 255 where that person is), for `snap(_:picture:cut:subjects:people:)`. nil on error or when none are found.
   public static func personSubjects(_ p: Picture) -> [[UInt8]]? {
+    #if targetEnvironment(simulator)
+    return nil
+    #else
     guard let image = cgImage(from: p) else { return nil }
     let w = p.w, h = p.h
     return personLock.withLock {
@@ -213,11 +224,15 @@ public enum QuickBrush {
       }
       return masks.isEmpty ? nil : masks
     }
+    #endif
   }
 
   /// The things Apple's on-device cut-out sees standing out in the picture, each its own `w` × `h` mask (rows top first,
   /// 255 where it is), for `snap(_:picture:cut:subjects:)`. nil on error or when it finds nothing.
   public static func subjects(_ p: Picture) -> [[UInt8]]? {
+    #if targetEnvironment(simulator)
+    return nil
+    #else
     guard let image = cgImage(from: p) else { return nil }
     let w = p.w, h = p.h
     let req = VNGenerateForegroundInstanceMaskRequest()
@@ -228,6 +243,7 @@ public enum QuickBrush {
       return bytes(pb, w: w, h: h) ?? cut(CIImage(cvPixelBuffer: pb), w: w, h: h)
     }
     return masks.isEmpty ? nil : masks
+    #endif
   }
 
   /// A mask Vision made at the picture's own size (one 0…1 float a pixel, rows top first) as bytes, read straight off;
@@ -278,7 +294,7 @@ public enum QuickBrush {
   /// (`epsilon`: how far a corner may stray from a straight run and be dropped, pixels.)
   /// (`smooth`: its pixel corners smoothed first, `smoothed`: a picture read small, whose stair of whole pixels shows
   /// once it's drawn sharp at the frame's size; a fine picture's steps are under a pixel of the frame.)
-  static func loops(_ on: [Bool], w: Int, h: Int, least: Double = 4, epsilon: Double = 0.5, smooth: Bool = true) -> [[[Double]]]? {
+  public static func loops(_ on: [Bool], w: Int, h: Int, least: Double = 4, epsilon: Double = 0.5, smooth: Bool = true) -> [[[Double]]]? {
     let loops = outline(on, w: w, h: h).map { simplify(smooth ? smoothed($0, w: w, h: h) : $0, epsilon: epsilon) }.filter { abs(area($0)) >= least }
     guard !loops.isEmpty else { return nil }
     let r = { (v: Double) in (v * 10000).rounded() / 10000 }

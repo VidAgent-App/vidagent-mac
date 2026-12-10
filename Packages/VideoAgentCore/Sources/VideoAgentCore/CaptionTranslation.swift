@@ -118,4 +118,21 @@ extension TimelineCut {
   /// ones it has when it's the same language).
   public mutating func setCaptionTranslation(_ t: CaptionTranslation?) { captionEdits.translation = t }
 
+  public mutating func addCaptionTranslations(_ lines: [String: CaptionTranslation.Line], lang: String) {
+    guard var t = captionEdits.translation, t.lang == lang else { return }
+    t.lines.merge(lines) { _, new in new }
+    captionEdits.translation = t
+  }
+
+  public func untranslatedCaptions(_ lines: [TimelineCaption], asking: Set<String>? = nil) -> [(key: String, text: String)] {
+    guard let t = captionEdits.translation else { return [] }
+    var seen = Set<String>()
+    return lines.compactMap { l in
+      let base = TimelineCut.captionKey(l.key).base
+      if let asking, !asking.contains(base) { return nil }
+      if t.picked == true, asking == nil, t.lines[base] == nil { return nil }
+      guard !CaptionTranslation.plain(l.text).isEmpty, t.line(key: l.key, src: base, text: l.text) == nil, seen.insert(base).inserted else { return nil }
+      return (base, l.text)
+    }
+  }
 }

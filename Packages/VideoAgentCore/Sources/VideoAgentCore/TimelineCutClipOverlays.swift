@@ -28,7 +28,10 @@ extension TimelineCut {
   /// The most overlay videos that show at the same moment: as many as overlays of any kind. Each one is a decoder open
   /// while it plays and while the video saves, beside the main clip's (a save with more than three readers at a moment
   /// is made by one worker, ChunkedRender.workers).
-  public static var clipOverlayVideosAtOnce: Int { clipOverlayVideosForTests ?? clipOverlaysAtOnce }
+  public static var clipOverlayVideosAtOnce: Int { clipOverlayVideosForTests ?? deviceOverlayVideos }
+  public static let deviceOverlayVideos = overlayVideos(memory: ProcessInfo.processInfo.physicalMemory)
+  public static let clipOverlayVideosAnywhere = 6
+  public static func overlayVideos(memory: UInt64) -> Int { memory >= 7_000_000_000 ? clipOverlaysAtOnce : clipOverlayVideosAnywhere }
   /// A test's own number, in place of that (the package's tests, written for six; the app's DEBUG
   /// `-uiTestOverlayVideos`): nil in use.
   nonisolated(unsafe) public static var clipOverlayVideosForTests: Int?
@@ -64,13 +67,13 @@ extension TimelineCut {
   }
   /// Whether overlay i, where it now is, shows with no more than can show at once (all of them, and the videos), or
   /// with no more than `before` (what it showed with where it was: an edit that came with more isn't made worse).
-  func clipOverlayFits(_ i: Int, was before: ClipOverlaysShowing = .init()) -> Bool {
+  public func clipOverlayFits(_ i: Int, was before: ClipOverlaysShowing = .init()) -> Bool {
     let now = clipOverlaysShowing(with: i)
     return now.all <= max(Self.clipOverlaysAtOnce, before.all) && now.videos <= max(Self.clipOverlayVideosAtOnce, before.videos)
   }
 
   /// A name for a new overlay (ClipOverlayItem.tag).
-  var freshClipOverlayTag: ClipOverlayTag { ClipOverlayTag((clipOverlays.map(\.tag.value).max() ?? -1) + 1) }
+  public var freshClipOverlayTag: ClipOverlayTag { ClipOverlayTag((clipOverlays.map(\.tag.value).max() ?? -1) + 1) }
 
   /// A video (`length` its footage's) or a photo (on screen `length` seconds) laid over the main track from `from`, in
   /// the middle of the frame and a little smaller than it (`aspect`: its width over its height, upright): its index, nil
@@ -502,7 +505,7 @@ extension TimelineCut {
   /// Overlay i given a row among the others, whose rows are `rows` (by their places now): row `want` when none of those
   /// it overlaps is on it, otherwise the next row with room below; `up` (it was dragged upwards): the next with room
   /// above first. Its new place in the order. Where it is already does, nothing moves.
-  mutating func seatClipOverlay(_ i: Int, wanting want: Int, among rows: [Int], up: Bool = false) -> Int {
+  public mutating func seatClipOverlay(_ i: Int, wanting want: Int, among rows: [Int], up: Bool = false) -> Int {
     guard clipOverlays.indices.contains(i), rows.count == clipOverlays.count else { return i }
     let taken = Set(clipOverlays.indices.filter { $0 != i && Self.clipOverlaysOverlap(clipOverlays[$0], clipOverlays[i]) }.map { rows[$0] })
     var row = max(0, want)

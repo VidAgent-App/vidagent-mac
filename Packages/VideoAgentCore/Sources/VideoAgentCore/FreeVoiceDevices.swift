@@ -10,8 +10,8 @@ public enum FreeVoiceDevices {
   /// The least memory she's shown with. An 8 GB Mac may report a little under 8 GB.
   public static let leastMemory: UInt64 = 7_000_000_000
 
-  /// Whether a Mac shows the free voice: Apple silicon (an M chip; not an Intel Mac), with 8 GB of memory or more.
-  public static func shows(memory: UInt64, appleSilicon: Bool) -> Bool {
-    appleSilicon && memory >= leastMemory
+  /// Whether this device shows the free voice: Apple silicon, not a Simulator, with 8 GB of memory or more.
+  public static func shows(memory: UInt64, appleSilicon: Bool, simulator: Bool = false) -> Bool {
+    appleSilicon && !simulator && memory >= leastMemory
   }
 }
