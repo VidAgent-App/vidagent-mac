@@ -1,0 +1,1534 @@
+{
+ "families": [
+  {
+   "family": "Abhaya Libre",
+   "category": "serif",
+   "faces": [
+    {
+     "file": "AbhayaLibre-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "1dec33e21ee3a2a0d7d525fd9e8658a9653d7664aad9c6c825a20d9c41cf631b"
+    },
+    {
+     "file": "AbhayaLibre-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "cbe892065abd2f46d950a8e4951d8e925d6e7830eae70bff506ec9028dfcfc2f"
+    }
+   ]
+  },
+  {
+   "family": "Abril Fatface",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "AbrilFatface-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "950496bfb533868c6bb846f6cc3a346113825a42e1717ddcca857020a9a77bb5"
+    }
+   ]
+  },
+  {
+   "family": "Alegreya",
+   "category": "serif",
+   "faces": [
+    {
+     "file": "Alegreya.woff2",
+     "weight": "400 900",
+     "style": "normal",
+     "sha256": "cd5aac5681d8cd5f57df64fdc9e7943a9824527a8ce17649b730859e7c83570a"
+    },
+    {
+     "file": "Alegreya-Italic.woff2",
+     "weight": "400 900",
+     "style": "italic",
+     "sha256": "ef8c82fe2879f3f8713907d45c8cf46392b5d5c36cf9f3978b52d8a199545a7e"
+    }
+   ]
+  },
+  {
+   "family": "Allura",
+   "category": "script",
+   "faces": [
+    {
+     "file": "Allura-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "7ac12b317c88cfd4b517b7269ad1404032ecf8bdb5b174f2d2d22895911cb396"
+    }
+   ]
+  },
+  {
+   "family": "Amatic SC",
+   "category": "decorative",
+   "faces": [
+    {
+     "file": "AmaticSC-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "698921bec0079bb254d62f884b9a7373a68e787e51dea204fd3152f42a48cfe0"
+    },
+    {
+     "file": "AmaticSC-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "2097761f9945b613a8f6e697718cd387b06a50ddaa7e4966d1c75c321ce54b6d"
+    }
+   ]
+  },
+  {
+   "family": "Architects Daughter",
+   "category": "script",
+   "faces": [
+    {
+     "file": "ArchitectsDaughter-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "7fcab5d276f25a8abfc0a41bb908a33a4fb2f61f8232558c3559289a79725da4"
+    }
+   ]
+  },
+  {
+   "family": "Archivo",
+   "category": "sans",
+   "faces": [
+    {
+     "file": "Archivo.woff2",
+     "weight": "100 900",
+     "style": "normal",
+     "sha256": "6ca3d8a2387da99febc24ebf8cba2e3142c3075b4422870a1ab1b58983aeb329"
+    }
+   ]
+  },
+  {
+   "family": "Archivo Narrow",
+   "category": "headline",
+   "faces": [
+    {
+     "file": "ArchivoNarrow.woff2",
+     "weight": "400 700",
+     "style": "normal",
+     "sha256": "3e4cb50863ab5ba626bb42dca895bc9113153bdd1e2088520587e40ba3c3792e"
+    }
+   ]
+  },
+  {
+   "family": "Arimo",
+   "category": "classic",
+   "faces": [
+    {
+     "file": "Arimo.woff2",
+     "weight": "400 700",
+     "style": "normal",
+     "sha256": "cc1c34ee46c4aedaf8bb02fd383fbb3c4b450cfef310695e55b85b004a62e07d"
+    },
+    {
+     "file": "Arimo-Italic.woff2",
+     "weight": "400 700",
+     "style": "italic",
+     "sha256": "5408842cc5f51c7ca414ff3bdd00ec54cb3c974466b7fec09eb766b5f965e6b8"
+    }
+   ]
+  },
+  {
+   "family": "Arvo",
+   "category": "slab",
+   "faces": [
+    {
+     "file": "Arvo-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "b4b76a6096ac6cb451e8a5248e56bed31a81ca0c68f6163eb8e75ab8c5db56a3"
+    },
+    {
+     "file": "Arvo-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "561b267bc5b9f47421520aeccf1d6e994d0800e20f27eecf7c99ff9aeb9dff14"
+    },
+    {
+     "file": "Arvo-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "d7e033ec352bbfd31b3722111394932c880f1a7be73a96eb0de7d11d82069b23"
+    }
+   ]
+  },
+  {
+   "family": "Assistant",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "Assistant.woff2",
+     "weight": "200 800",
+     "style": "normal",
+     "sha256": "4a1bb78acaaffea8e951f38ed39efa76c5ec539860f127fa02eae876db011f4f"
+    }
+   ]
+  },
+  {
+   "family": "Bacasime Antique",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "BacasimeAntique-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "1c3901ba0c4cd06b74083972499324f9aa991256d2985fde1fb20623ac8a0cfc"
+    }
+   ]
+  },
+  {
+   "family": "BBH Bartle",
+   "category": "sans",
+   "faces": [
+    {
+     "file": "BBHBartle-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "7146408d5b16d5b762d8ccca5d2d981ed36fe4b225edfa76f285df4fb799a7db"
+    }
+   ]
+  },
+  {
+   "family": "Besley",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "Besley.woff2",
+     "weight": "400 900",
+     "style": "normal",
+     "sha256": "2c6aef7397134360c3eab51d82e9e3c9bca3c91c3734ffe15ecd99b88717c03b"
+    }
+   ]
+  },
+  {
+   "family": "Bitter",
+   "category": "serif",
+   "faces": [
+    {
+     "file": "Bitter.woff2",
+     "weight": "100 900",
+     "style": "normal",
+     "sha256": "5fbce3be55557a78b17d7908dac1f5b9d880fb5a692c91bd2de61f7c4dbc5cbb"
+    },
+    {
+     "file": "Bitter-Italic.woff2",
+     "weight": "100 900",
+     "style": "italic",
+     "sha256": "c216689345b33dcbc1204614549bc2bbefa409e6893a84457f99caa26c0c0aad"
+    }
+   ]
+  },
+  {
+   "family": "Black Ops One",
+   "category": "decorative",
+   "faces": [
+    {
+     "file": "BlackOpsOne-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "6bd0ae71c427e5a9b0ad7b6e2cb028440824baae4d5d31f9cb069f8d92ef68d6"
+    }
+   ]
+  },
+  {
+   "family": "Bodoni Moda",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "BodoniModa.woff2",
+     "weight": "400 900",
+     "style": "normal",
+     "sha256": "647fdea98287f487ba32aca933f8498feb82962da6255a178d64459ab274a481"
+    },
+    {
+     "file": "BodoniModa-Italic.woff2",
+     "weight": "400 900",
+     "style": "italic",
+     "sha256": "c3561cd8696108301fd596766dc48ada89e30ec96337802e64511e3592d61ae6"
+    }
+   ]
+  },
+  {
+   "family": "Bricolage Grotesque",
+   "category": "sans",
+   "faces": [
+    {
+     "file": "BricolageGrotesque.woff2",
+     "weight": "200 800",
+     "style": "normal",
+     "sha256": "7b650091448ad529fcd885a5946d837d61b2a79cbed201d5e04307b18cb17016"
+    }
+   ]
+  },
+  {
+   "family": "Cabin",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "Cabin.woff2",
+     "weight": "400 700",
+     "style": "normal",
+     "sha256": "77866dbb01934e3ad4d40e69ac033a2e330f04b46a9497892bc00c9d44b9e572"
+    },
+    {
+     "file": "Cabin-Italic.woff2",
+     "weight": "400 700",
+     "style": "italic",
+     "sha256": "ed2c1685a39cc04ffd7fbdca99ca8ab2fe61b521fbc9f2da4d4793f7985a6ca6"
+    }
+   ]
+  },
+  {
+   "family": "Cardo",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "Cardo-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "9c5104adf1f82e36e38ce538419c5bc4fd0d5226ffba8c34b3802ad23531e148"
+    },
+    {
+     "file": "Cardo-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "ef745ab8b3763e229acce1ec31e5bb4f1b352933d6221fb3e9579cf714cc149b"
+    },
+    {
+     "file": "Cardo-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "ca22f31625d8988f4373558e51c6164c2bd678a344dbf312369961e76fc391e4"
+    }
+   ]
+  },
+  {
+   "family": "Chivo",
+   "category": "sans",
+   "faces": [
+    {
+     "file": "Chivo.woff2",
+     "weight": "100 900",
+     "style": "normal",
+     "sha256": "1ea371c53b2e3f9a81e4ac88ca1cca00c3c1cf22ee13687e7d61525ac11307d6"
+    }
+   ]
+  },
+  {
+   "family": "Cinzel",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "Cinzel.woff2",
+     "weight": "400 900",
+     "style": "normal",
+     "sha256": "df213e2287497a98324d9cac42512720eb0dc6611007b81717f338e0109fc3ed"
+    }
+   ]
+  },
+  {
+   "family": "Comic Neue",
+   "category": "script",
+   "faces": [
+    {
+     "file": "ComicNeue-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "bbf76c69e6410e2d9b067ee77dba77d33c87ca8129eba5e92adb105b524e5b7f"
+    },
+    {
+     "file": "ComicNeue-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "800a38dfaf82045f2513e3794bb73a0ef996e81b29c6326e1203a4d66b876dde"
+    },
+    {
+     "file": "ComicNeue-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "7853a132cc3955cd1493bc6e327d80fc636d77b94943405f88b83eccb35d174c"
+    },
+    {
+     "file": "ComicNeue-700-Italic.woff2",
+     "weight": "700",
+     "style": "italic",
+     "sha256": "af5ecbf7f0400d3017e1a3b51d02bb935f4dc23b1b707d8d7def64a7dd303e5c"
+    }
+   ]
+  },
+  {
+   "family": "Contrail One",
+   "category": "headline",
+   "faces": [
+    {
+     "file": "ContrailOne-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "2bb16d797310aba952eb80f3bc9012bcf95b0f0165b0159e358dbf0b146ac22b"
+    }
+   ]
+  },
+  {
+   "family": "Cormorant",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "Cormorant.woff2",
+     "weight": "300 700",
+     "style": "normal",
+     "sha256": "9df2809861f50d56590377305a288b92bc12df4496524a6b776d266f333667db"
+    }
+   ]
+  },
+  {
+   "family": "Cormorant Garamond",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "CormorantGaramond.woff2",
+     "weight": "300 700",
+     "style": "normal",
+     "sha256": "314fe1317421235d1bdf32e773a6934c8b74fd7044d21e17aad6bdd0155cb668"
+    },
+    {
+     "file": "CormorantGaramond-Italic.woff2",
+     "weight": "300 700",
+     "style": "italic",
+     "sha256": "74a9fb6b8466bc435d54674e6eb5af4d8344d08a8602565e1f8b8881c52498f9"
+    }
+   ]
+  },
+  {
+   "family": "Courier Prime",
+   "category": "mono",
+   "faces": [
+    {
+     "file": "CourierPrime-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "57464a7ec79c4ff9d05badbd0421c4e6d3c1f1485ea507f7d0f5dfc0b8734ecc"
+    },
+    {
+     "file": "CourierPrime-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "6d5b5b269bc02bb97719e8b613d7420520635a636551286e2597ba106947020a"
+    }
+   ]
+  },
+  {
+   "family": "Cousine",
+   "category": "classic",
+   "faces": [
+    {
+     "file": "Cousine-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "601e9f0ebe2b3d526975ec1d1f676cea5d6f781b23cd26dca31c5523dce45d58"
+    },
+    {
+     "file": "Cousine-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "5532418469cf51554c7d581bf1c9c026a93e880953fe5fbe6916d26634ab8742"
+    },
+    {
+     "file": "Cousine-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "547da476bf239e6b3dd99311c4940708228aead5a47250fbddcde5a1ece10d1e"
+    }
+   ]
+  },
+  {
+   "family": "Crete Round",
+   "category": "slab",
+   "faces": [
+    {
+     "file": "CreteRound-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "4f2d9fc8e5eca07ae322f3b4cc290cb9c362f67b974dd4fbaf2f725e973f90fe"
+    },
+    {
+     "file": "CreteRound-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "fb0a7891aab3bb5a2a2b7f5abe9284273b46feec0f6ca202a83e6e07ed5cd540"
+    }
+   ]
+  },
+  {
+   "family": "Crimson Text",
+   "category": "serif",
+   "faces": [
+    {
+     "file": "CrimsonText-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "885d292c7a2dc87db0ca6ec5b2965ee595cc01e1f8ae79bd2a523d9649f47e90"
+    },
+    {
+     "file": "CrimsonText-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "ed6f3e561ab29823ad01efae13399c3e6b32d1543781d861e4a31ea2162af407"
+    },
+    {
+     "file": "CrimsonText-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "9597dce9a125438a660ae810fa022b79131103263e6086f2715e7ba7397204fb"
+    }
+   ]
+  },
+  {
+   "family": "Dancing Script",
+   "category": "script",
+   "faces": [
+    {
+     "file": "DancingScript.woff2",
+     "weight": "400 700",
+     "style": "normal",
+     "sha256": "bb8e476c48107165eff679da40f87e49c150e592f2e7ec2a1f37846d0026fe51"
+    }
+   ]
+  },
+  {
+   "family": "DM Mono",
+   "category": "mono",
+   "faces": [
+    {
+     "file": "DMMono-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "4b8184b1e1a9c1135d1ed5d0ea24b892101d04bcfb9d78b0d3678097f2b68006"
+    },
+    {
+     "file": "DMMono-500.woff2",
+     "weight": "500",
+     "style": "normal",
+     "sha256": "d855eefcb198bb66d10a4dc389f77b08886015eb45bbbe04ef801152ef1922e4"
+    }
+   ]
+  },
+  {
+   "family": "DM Serif Text",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "DMSerifText-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "3cddc3bb98283bc548766327987215097bff6dbf0fb364b97f2594835b6adbfa"
+    },
+    {
+     "file": "DMSerifText-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "949fef23b6b1d4690622563552e6c4e7ee4fc3da70319a90d90a5ac06e2de666"
+    }
+   ]
+  },
+  {
+   "family": "Fira Sans",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "FiraSans-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "f43a83539a182dc84008e9104bc3924c5230235c3b4858ef52fa9d8687ac0b77"
+    },
+    {
+     "file": "FiraSans-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "9d61e5561debd220790fce786b0682f210c6e56911dd7803085e9135b4e75359"
+    },
+    {
+     "file": "FiraSans-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "0c72a6f695d09e46b442d550835feb8406fbd5f3fb31df81d456e03187e2c41b"
+    }
+   ]
+  },
+  {
+   "family": "Fraunces",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "Fraunces.woff2",
+     "weight": "100 900",
+     "style": "normal",
+     "sha256": "da3ab0f8d53d724b4d4beec412682bca677f888a3ba7ee842d82723b03ed1e61"
+    },
+    {
+     "file": "Fraunces-Italic.woff2",
+     "weight": "100 900",
+     "style": "italic",
+     "sha256": "7df345c964b72e731dc383aa8a88ba6639e9a575f6ed6aea6657005531d8f368"
+    }
+   ]
+  },
+  {
+   "family": "Gelasio",
+   "category": "classic",
+   "faces": [
+    {
+     "file": "Gelasio.woff2",
+     "weight": "400 700",
+     "style": "normal",
+     "sha256": "cc7c17f49c9f45bc804740ef4f1ae7e730de78fbaf653868524848684e2cd78d"
+    },
+    {
+     "file": "Gelasio-Italic.woff2",
+     "weight": "400 700",
+     "style": "italic",
+     "sha256": "d5bf5a8e7648954c0d0a9f8cca32bfe2d5fea0f06e2d4cd5ecf97b729ffef005"
+    }
+   ]
+  },
+  {
+   "family": "Gilda Display",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "GildaDisplay-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "a2b8f6d9626ac63bf25d20563a2fd7bd6d4bb79f439d0346e8f820802847f92f"
+    }
+   ]
+  },
+  {
+   "family": "Gochi Hand",
+   "category": "script",
+   "faces": [
+    {
+     "file": "GochiHand-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "25316172dbef4962662583d4919c8aa762c81f83e378e2dcafeb7708b3b25ff1"
+    }
+   ]
+  },
+  {
+   "family": "Great Vibes",
+   "category": "script",
+   "faces": [
+    {
+     "file": "GreatVibes-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "a941bd95afea5a65c24752a1caa8e8fec446f0fd5bad96a79b80b98464bb7f5c"
+    }
+   ]
+  },
+  {
+   "family": "Handlee",
+   "category": "script",
+   "faces": [
+    {
+     "file": "Handlee-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "84ba2a4c78c17b37afd5ecbb2509f9a8e443169f3122cdcd4038bca8b0d34691"
+    }
+   ]
+  },
+  {
+   "family": "Hind",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "Hind-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "efaa79a88bd474dc85a4c496d23d2f473d89b270b2e9eb61f0371b0f1a1b8040"
+    },
+    {
+     "file": "Hind-600.woff2",
+     "weight": "600",
+     "style": "normal",
+     "sha256": "e85f6217890427c9057240b4e9cac9f8c50c689b524b586be2dc624fbcbb8ba0"
+    },
+    {
+     "file": "Hind-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "d386a17c0aff7c0217c7056ca466ad23c9ab3680bde94d6308021f592c3b3b33"
+    }
+   ]
+  },
+  {
+   "family": "Homemade Apple",
+   "category": "script",
+   "faces": [
+    {
+     "file": "HomemadeApple-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "bfc8bdb9def863f8c615e9aca553a5c11a26f74b25db8da7a829f8ff2111061a"
+    }
+   ]
+  },
+  {
+   "family": "IBM Plex Mono",
+   "category": "mono",
+   "faces": [
+    {
+     "file": "IBMPlexMono-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "3d71a90cc02e4e84c662076414d745f27c8b7e73b87af47664700d6fef71d14e"
+    },
+    {
+     "file": "IBMPlexMono-600.woff2",
+     "weight": "600",
+     "style": "normal",
+     "sha256": "0fd9a76bc28edf29e87049fe7f4b917e62565efdda55f6f48b461ecea9893f61"
+    },
+    {
+     "file": "IBMPlexMono-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "0c2d2867d52531d80366ab4b033830cafa1426a9a3a9e8a8629f84820ec90b09"
+    },
+    {
+     "file": "IBMPlexMono-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "df590b4b60bd1dc2d39e5bbdbde9366be7434b7591c6c25212448ab70079a752"
+    }
+   ]
+  },
+  {
+   "family": "Indie Flower",
+   "category": "script",
+   "faces": [
+    {
+     "file": "IndieFlower-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "14efb73bd64d6c33a1d0b3a5a734a95441b45ed0d9ad1f8e74522928d93d6bf0"
+    }
+   ]
+  },
+  {
+   "family": "Italiana",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "Italiana-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "7df7ea3a7fa644b98128b0a6ba384c33f2ff72497005a91f3cd5da7ebaf644f2"
+    }
+   ]
+  },
+  {
+   "family": "Jockey One",
+   "category": "headline",
+   "faces": [
+    {
+     "file": "JockeyOne-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "a312ec45b5a5260333469d46bdec57775d3684c34d5f675f6f6b959de3405353"
+    }
+   ]
+  },
+  {
+   "family": "Josefin Slab",
+   "category": "slab",
+   "faces": [
+    {
+     "file": "JosefinSlab.woff2",
+     "weight": "100 700",
+     "style": "normal",
+     "sha256": "7171e8526a77b551734c9c84bfe7d63baf8ad2ab0d89c014db12176f5c84985c"
+    },
+    {
+     "file": "JosefinSlab-Italic.woff2",
+     "weight": "100 700",
+     "style": "italic",
+     "sha256": "a0ba1445d2f2866398abfefdec9bce3ce25193d67a7d1907d522aa2689188873"
+    }
+   ]
+  },
+  {
+   "family": "Jost",
+   "category": "sans",
+   "faces": [
+    {
+     "file": "Jost.woff2",
+     "weight": "100 900",
+     "style": "normal",
+     "sha256": "292e3b7ca92f9b764b70b615a917c4d92355cd8bdf932d807420d5bad1088944"
+    },
+    {
+     "file": "Jost-Italic.woff2",
+     "weight": "100 900",
+     "style": "italic",
+     "sha256": "3123b6e1791b284c10d17818ee12b8d28ad4d51780b4474633fee0c681b81b8c"
+    }
+   ]
+  },
+  {
+   "family": "Kalam",
+   "category": "script",
+   "faces": [
+    {
+     "file": "Kalam-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "ce7f4453d7d704c63a1e9bf3d816eb3219327fa5c187b4bff15ecf2145bdf119"
+    },
+    {
+     "file": "Kalam-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "f08420f058eec9ac1abc1022fd60ca93b439d48dfebb652f53dd87a95f0186b5"
+    }
+   ]
+  },
+  {
+   "family": "Karla",
+   "category": "sans",
+   "faces": [
+    {
+     "file": "Karla.woff2",
+     "weight": "200 800",
+     "style": "normal",
+     "sha256": "afaa3a2f04c14f3b6755225b62017ab0de5864c6c2a1d299be489bf312ba2622"
+    },
+    {
+     "file": "Karla-Italic.woff2",
+     "weight": "200 800",
+     "style": "italic",
+     "sha256": "c7e217b604e35f2e976abf1e2f6a8c9a3432b6eaed723b24749531352b432a89"
+    }
+   ]
+  },
+  {
+   "family": "Lato",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "Lato-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "f7a963eb99439c8488674958bdd6d463cf4c16056c20448b86a596e6d449a2ed"
+    },
+    {
+     "file": "Lato-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "33e99147e028298ca5c43d5faee7ffd0d889e48c107ad525eef3a6cdf114d240"
+    },
+    {
+     "file": "Lato-900.woff2",
+     "weight": "900",
+     "style": "normal",
+     "sha256": "02d1a363dae1dc8969af9fe4aeb983fbafe8aa4d4cd683d35315bab6d5394b42"
+    },
+    {
+     "file": "Lato-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "045c201f9814975bff5de8d2800ec6701b40da4828fc7935726dbe9d1ac8e115"
+    }
+   ]
+  },
+  {
+   "family": "League Spartan",
+   "category": "headline",
+   "faces": [
+    {
+     "file": "LeagueSpartan.woff2",
+     "weight": "100 900",
+     "style": "normal",
+     "sha256": "44ebc2b02b85113a4ec58425935c882ca328210d9935d948a46d4ea57ed818d1"
+    }
+   ]
+  },
+  {
+   "family": "Lora",
+   "category": "serif",
+   "faces": [
+    {
+     "file": "Lora.woff2",
+     "weight": "400 700",
+     "style": "normal",
+     "sha256": "16625816bac47035f0f6c20af0e49dfbdb3b4253ae4df0e4d38d76ab551459b2"
+    },
+    {
+     "file": "Lora-Italic.woff2",
+     "weight": "400 700",
+     "style": "italic",
+     "sha256": "555b73eec10689047a27f0b513f7fd804e5578611d5fd168ed90d78395fe4815"
+    }
+   ]
+  },
+  {
+   "family": "Lustria",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "Lustria-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "46d2b4c12f7fe0d35b8f344e488fd1cf3860bb54cd0b069bce3b5ca9ed115527"
+    }
+   ]
+  },
+  {
+   "family": "Manrope",
+   "category": "sans",
+   "faces": [
+    {
+     "file": "Manrope.woff2",
+     "weight": "200 800",
+     "style": "normal",
+     "sha256": "0f2d95f08f605b73d75bc488bc76a7f429bab2571a254b726bb4a69d98c51c10"
+    }
+   ]
+  },
+  {
+   "family": "Marcellus",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "Marcellus-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "b6a51985644650055f712afac25e7d3203acf8b1d075c8ae2863483f88991e24"
+    }
+   ]
+  },
+  {
+   "family": "Merriweather",
+   "category": "serif",
+   "faces": [
+    {
+     "file": "Merriweather.woff2",
+     "weight": "300 900",
+     "style": "normal",
+     "sha256": "72d2f12af78c5c5f6d53d969d4261383011f2f871ede2fd59ad19dc8037e2556"
+    }
+   ]
+  },
+  {
+   "family": "Monoton",
+   "category": "decorative",
+   "faces": [
+    {
+     "file": "Monoton-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "b3963ca848dd3ff13cf0093950a202ec787cbcf09e85bcf45f733a2f433816a2"
+    }
+   ]
+  },
+  {
+   "family": "Mulish",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "Mulish.woff2",
+     "weight": "200 1000",
+     "style": "normal",
+     "sha256": "fbd9a95ddaacc77b746a47a8e99e3e145153aa3c1824ada17437913802a9cf56"
+    }
+   ]
+  },
+  {
+   "family": "Nothing You Could Do",
+   "category": "script",
+   "faces": [
+    {
+     "file": "NothingYouCouldDo-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "b92b8b63e5fa7df220c1475f2926453cb83106656728a8636b78e478cce69c46"
+    }
+   ]
+  },
+  {
+   "family": "Noto Sans",
+   "category": "sans",
+   "faces": [
+    {
+     "file": "NotoSans.woff2",
+     "weight": "100 900",
+     "style": "normal",
+     "sha256": "8c58a2f5af41e9edc06d22cb39c6341148b06e1a3c9c0b08532083c57a8254ad"
+    }
+   ]
+  },
+  {
+   "family": "Noto Serif",
+   "category": "serif",
+   "faces": [
+    {
+     "file": "NotoSerif.woff2",
+     "weight": "100 900",
+     "style": "normal",
+     "sha256": "057123b64faa350fc50c56f02d1e7318f55c86236e19cf84ffcc8ce2f998b865"
+    }
+   ]
+  },
+  {
+   "family": "Nunito Sans",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "NunitoSans.woff2",
+     "weight": "200 1000",
+     "style": "normal",
+     "sha256": "d9571e6d0b6cb190f6b1e09609372a7b49c3dcfee269b34a013fe00d715ff31b"
+    }
+   ]
+  },
+  {
+   "family": "Open Sans",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "OpenSans.woff2",
+     "weight": "300 800",
+     "style": "normal",
+     "sha256": "3caee9be9b8f9897e4e2b9c98bf88a91135a76e424f679106ee944ac93546510"
+    },
+    {
+     "file": "OpenSans-Italic.woff2",
+     "weight": "300 800",
+     "style": "italic",
+     "sha256": "0a46b8bca9a74b98635d597efe76be9085516c9273f1938844a55f8e9d4acfd0"
+    }
+   ]
+  },
+  {
+   "family": "Ostrich Sans",
+   "category": "headline",
+   "faces": [
+    {
+     "file": "OstrichSans-300.woff2",
+     "weight": "300",
+     "style": "normal",
+     "sha256": "0819a324647b8786a443d886002dd20e7adeee74e30f7ad9c9db42eb8d4b5d60"
+    },
+    {
+     "file": "OstrichSans-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "92d3b890a6dc2394cfc7779fe60c5db8a2b93dcafde399e955a7ab8c36812074"
+    },
+    {
+     "file": "OstrichSans-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "110780df904ab45536c2d44c41aa73fc405ec7521c05e2ad654b012149daf277"
+    },
+    {
+     "file": "OstrichSans-900.woff2",
+     "weight": "900",
+     "style": "normal",
+     "sha256": "93abc1b651a23100bb7fa9be53c281d063c76135440e34946f1f93daca0821c3"
+    }
+   ]
+  },
+  {
+   "family": "Parisienne",
+   "category": "script",
+   "faces": [
+    {
+     "file": "Parisienne-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "f23324997ef3b9ceb2c402c78618661c328340b3938dbb3b0f9ad4e0a3e873ef"
+    }
+   ]
+  },
+  {
+   "family": "Petit Formal Script",
+   "category": "script",
+   "faces": [
+    {
+     "file": "PetitFormalScript-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "185443d3e7bad16ab03c0131978b16649cf030de215f155f990111e45504033f"
+    }
+   ]
+  },
+  {
+   "family": "Pinyon Script",
+   "category": "script",
+   "faces": [
+    {
+     "file": "PinyonScript-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "ac7e2526ac625fcf56db3571bbe74291a07b69f878d159b66c22779317df0e72"
+    }
+   ]
+  },
+  {
+   "family": "Platypi",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "Platypi.woff2",
+     "weight": "300 800",
+     "style": "normal",
+     "sha256": "79d62b49122280e4bc26869385edb3a00ec2a16563a86edf20acaf55af78cd0c"
+    }
+   ]
+  },
+  {
+   "family": "Poiret One",
+   "category": "decorative",
+   "faces": [
+    {
+     "file": "PoiretOne-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "9e655c2145f6a418617cdf207e54e924e29b82424aa02a0eb8a185378ff328e1"
+    }
+   ]
+  },
+  {
+   "family": "Prata",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "Prata-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "a9edf6dc8890a1528d116a6450a4f83d0a13d655e708128c924b078dc6bf4a88"
+    }
+   ]
+  },
+  {
+   "family": "PT Serif",
+   "category": "serif",
+   "faces": [
+    {
+     "file": "PTSerif-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "bf47eb7e59d9177fd2a5595b9a8644ccfa16be30ee4dd8b13dfa57744754c5ae"
+    },
+    {
+     "file": "PTSerif-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "78a6744176248532bbd1125d3afee5c5102165791662410dd57fe43151acbff4"
+    },
+    {
+     "file": "PTSerif-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "09bafd6489740b9abd0090919ecf6d8c18f9c001072f2216e7acbf102791a51c"
+    }
+   ]
+  },
+  {
+   "family": "Quicksand",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "Quicksand.woff2",
+     "weight": "300 700",
+     "style": "normal",
+     "sha256": "1710b8b6a003a3fc28f6b378d8ac420b9abece7a462b249e5976cfb4cea1f3f0"
+    }
+   ]
+  },
+  {
+   "family": "Raleway",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "Raleway.woff2",
+     "weight": "100 900",
+     "style": "normal",
+     "sha256": "4c323f4197374b03598140be1f152ca5ec949a01d1cabf99bd9dc33e532c3e97"
+    },
+    {
+     "file": "Raleway-Italic.woff2",
+     "weight": "100 900",
+     "style": "italic",
+     "sha256": "5b7106abdb4f4b6111042d5c1218a190af249eacfd92f550015688aec93b34f6"
+    }
+   ]
+  },
+  {
+   "family": "Rampart One",
+   "category": "decorative",
+   "faces": [
+    {
+     "file": "RampartOne-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "07aa270d36928d06c7d31c71742b3638d5a68be93ed836eb44c6c77ddbab05d8"
+    }
+   ]
+  },
+  {
+   "family": "Red Hat Text",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "RedHatText.woff2",
+     "weight": "300 700",
+     "style": "normal",
+     "sha256": "ec997eaa63bb3af2fbfcc69772520c42efaa46845543207cac9a9965ee5241a5"
+    }
+   ]
+  },
+  {
+   "family": "Reenie Beanie",
+   "category": "script",
+   "faces": [
+    {
+     "file": "ReenieBeanie-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "77be4cd2888053620b5a2db1e7a8c0b45360377d7050ebcc17ae403dd6a63d97"
+    }
+   ]
+  },
+  {
+   "family": "REM",
+   "category": "sans",
+   "faces": [
+    {
+     "file": "REM.woff2",
+     "weight": "100 900",
+     "style": "normal",
+     "sha256": "196d546d91d105169823f2fabd9e16a05192c753183fa404846c1ab3159c362a"
+    }
+   ]
+  },
+  {
+   "family": "Rethink Sans",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "RethinkSans.woff2",
+     "weight": "400 800",
+     "style": "normal",
+     "sha256": "9f2cf2f66a7ede90cffeec94113dc0be26a4f21523cbba7484975cb3bc23a455"
+    }
+   ]
+  },
+  {
+   "family": "Roboto",
+   "category": "sans",
+   "faces": [
+    {
+     "file": "Roboto.woff2",
+     "weight": "100 900",
+     "style": "normal",
+     "sha256": "6fa27245933debaeebc9e736d2a5bf9fcc292bb2cc0f345212d5e5b0621ee07a"
+    }
+   ]
+  },
+  {
+   "family": "Roboto Mono",
+   "category": "mono",
+   "faces": [
+    {
+     "file": "RobotoMono.woff2",
+     "weight": "100 700",
+     "style": "normal",
+     "sha256": "31b7a1e003b988016fefc94c7311015e2157bdd8771987bc54117de9b206a233"
+    },
+    {
+     "file": "RobotoMono-Italic.woff2",
+     "weight": "100 700",
+     "style": "italic",
+     "sha256": "b2bf13109c0e4629c4fd881152090c8ec1951344d843d8130ef601fee2695ad1"
+    }
+   ]
+  },
+  {
+   "family": "Roboto Serif",
+   "category": "serif",
+   "faces": [
+    {
+     "file": "RobotoSerif.woff2",
+     "weight": "100 900",
+     "style": "normal",
+     "sha256": "d576f7018b2eb7c669f0f7dd44e363d7a5308a4bb6cc8819f2fdb7c74347b0a6"
+    }
+   ]
+  },
+  {
+   "family": "Sacramento",
+   "category": "script",
+   "faces": [
+    {
+     "file": "Sacramento-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "f5712d42e7425d3116e9e399cae8fe1b06864a8fd4c4834f7f4233e97a8b2e74"
+    }
+   ]
+  },
+  {
+   "family": "Satisfy",
+   "category": "script",
+   "faces": [
+    {
+     "file": "Satisfy-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "afe64bf1a49c6a89300470d69b01abe3846ab71331f405c966f0230b81063c58"
+    }
+   ]
+  },
+  {
+   "family": "Schoolbell",
+   "category": "script",
+   "faces": [
+    {
+     "file": "Schoolbell-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "4440106e2f1af04c9e4584e7c492eec51730f1cef2e646aaf0e9ddf7f71aadda"
+    }
+   ]
+  },
+  {
+   "family": "Shadows Into Light",
+   "category": "script",
+   "faces": [
+    {
+     "file": "ShadowsIntoLight-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "ccf63adb2e7b4116c911a22afbfa12e68f91858c9c951bb0c82b9464909ccf85"
+    }
+   ]
+  },
+  {
+   "family": "Sometype Mono",
+   "category": "mono",
+   "faces": [
+    {
+     "file": "SometypeMono.woff2",
+     "weight": "400 700",
+     "style": "normal",
+     "sha256": "49a1810c52b0b3e35d36da13d310c9c1e01e65bd6b02660cdb1dbbf02fda663f"
+    }
+   ]
+  },
+  {
+   "family": "Sora",
+   "category": "sans",
+   "faces": [
+    {
+     "file": "Sora.woff2",
+     "weight": "100 800",
+     "style": "normal",
+     "sha256": "7a581f12e6f6a6c9d0140f8c219d9df841d57459266ce4eade6e1bd3e5500caa"
+    }
+   ]
+  },
+  {
+   "family": "Source Code Pro",
+   "category": "mono",
+   "faces": [
+    {
+     "file": "SourceCodePro.woff2",
+     "weight": "200 900",
+     "style": "normal",
+     "sha256": "0a93733e1112132aacab6db688a0bae236dff89337b45aecabbe840beb297e8e"
+    }
+   ]
+  },
+  {
+   "family": "Source Sans 3",
+   "category": "humanist",
+   "faces": [
+    {
+     "file": "SourceSans3.woff2",
+     "weight": "200 900",
+     "style": "normal",
+     "sha256": "4935e1777a08e6adb95f98ff6a8b4ee2eb393c26fca311f5e90688314578dd0e"
+    },
+    {
+     "file": "SourceSans3-Italic.woff2",
+     "weight": "200 900",
+     "style": "italic",
+     "sha256": "a281a10c96501f9d5ad2fbc5fcb9681a455759a31908045c157932962ef239b2"
+    }
+   ]
+  },
+  {
+   "family": "Source Serif 4",
+   "category": "serif",
+   "faces": [
+    {
+     "file": "SourceSerif4.woff2",
+     "weight": "200 900",
+     "style": "normal",
+     "sha256": "aaa898ee1d26a556b9b10e90c31351a6e2434cef9846a6f049f5d85e75229049"
+    },
+    {
+     "file": "SourceSerif4-Italic.woff2",
+     "weight": "200 900",
+     "style": "italic",
+     "sha256": "a3f6859bc4b6a3b1031dd432a45642f5f03760595694c054533fddc85089e2c1"
+    }
+   ]
+  },
+  {
+   "family": "Space Mono",
+   "category": "mono",
+   "faces": [
+    {
+     "file": "SpaceMono-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "d4bab025d89e8c8b7e5fc0f6b67615c1acbee840e5e5f841f4921d829c475c7c"
+    },
+    {
+     "file": "SpaceMono-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "4433e9236482a50a1a5a334d5dec97b6393999312c2c7bff9d3794b487cde8e4"
+    },
+    {
+     "file": "SpaceMono-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "f4832f39ded1b6718116573aa00cb933b088d0d94d44c7649c6cfab0e6bbfec2"
+    }
+   ]
+  },
+  {
+   "family": "Spectral",
+   "category": "serif",
+   "faces": [
+    {
+     "file": "Spectral-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "000ece0182ee039c38d3d1e439f1e716bbe4c29b77038d5de2dd7fe2e8b5af3d"
+    },
+    {
+     "file": "Spectral-600.woff2",
+     "weight": "600",
+     "style": "normal",
+     "sha256": "5f87500e29e2f9ab49433b553ae33693375e98f33183ea2fede65bae8d6ff953"
+    },
+    {
+     "file": "Spectral-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "4a6c563b6adb66cf8dc39d2e027984febc7a511096b7aa9537be458b5c550c76"
+    }
+   ]
+  },
+  {
+   "family": "Syne",
+   "category": "sans",
+   "faces": [
+    {
+     "file": "Syne.woff2",
+     "weight": "400 800",
+     "style": "normal",
+     "sha256": "adf2f6ce399f840ce1f10d86f133d20098c4893e10c2967e13a40bc6d17f8310"
+    }
+   ]
+  },
+  {
+   "family": "Tinos",
+   "category": "classic",
+   "faces": [
+    {
+     "file": "Tinos-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "50ac624e25187a8ea8436f1ad3c6e0d171b54084e932e4932eb62a0cb6f85f64"
+    },
+    {
+     "file": "Tinos-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "e93902dff90c0a36497e93165116a8a66cf102b827dd79ca5e365d36a80a651e"
+    },
+    {
+     "file": "Tinos-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "c80c7e383b42016114a4c828ea2c0035e9f3f64b9ff310daafe21d59f33a82e5"
+    }
+   ]
+  },
+  {
+   "family": "Vidaloka",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "Vidaloka-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "a48df9b1d96628f6bdd14e638ca5afa9cae1d6851d42c77b258518fbdd28c17d"
+    }
+   ]
+  },
+  {
+   "family": "Yeseva One",
+   "category": "serif-display",
+   "faces": [
+    {
+     "file": "YesevaOne-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "0769740ac1bfe2b67fbadc7ea197505e6ddba9b9c1d82396e5c86f14f2e03401"
+    }
+   ]
+  },
+  {
+   "family": "Zilla Slab",
+   "category": "slab",
+   "faces": [
+    {
+     "file": "ZillaSlab-400.woff2",
+     "weight": "400",
+     "style": "normal",
+     "sha256": "8e9ba2fc93193933a383a8cb44dce3868940ec51be07a0dac8ec0ba5a922061e"
+    },
+    {
+     "file": "ZillaSlab-600.woff2",
+     "weight": "600",
+     "style": "normal",
+     "sha256": "9a50082d5100d5d99f6d92a16d38304263e080ccb30f07a5cd32376f92235262"
+    },
+    {
+     "file": "ZillaSlab-700.woff2",
+     "weight": "700",
+     "style": "normal",
+     "sha256": "9748d0bdf0d9a102cc77dc9aef9477ae0e17c0269892fcad3c83466ebd471661"
+    },
+    {
+     "file": "ZillaSlab-400-Italic.woff2",
+     "weight": "400",
+     "style": "italic",
+     "sha256": "07f9abbfd44dd26f177f93682109ab1c24c63dcc5f28a67cdc5092e425ea0056"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+VidAgent Open
+Copyright (C) 2026 VidAgent
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License, version 3, as published by the Free Software Foundation.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+The full text of the license ships with the app as gnu-gpl-3-0.txt (Settings › Help › Credits › GNU General Public
+License v3) and is at https://www.gnu.org/licenses/gpl-3.0.txt.
+
+The third-party components named in the other Credits entries keep their own licenses. "VidAgent" and the VidAgent
+icon are trademarks of their owner and are not licensed with the code.

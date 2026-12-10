@@ -1,0 +1,44 @@
+hf-runtime.js is the HyperFrames composition runtime 0.8.139 (https://github.com/heygen-com/hyperframes),
+Apache License 2.0, copyright HeyGen. Bundled unmodified. The full text of the Apache License 2.0 ships with the app
+as apache-license-2-0.txt (Settings › Help › Credits › Apache License 2.0).
+
+hf-runtime.js includes PostCSS 8.5.28 (https://github.com/postcss/postcss), MIT License, Copyright 2013 Andrey Sitnik
+<andrey@sitnik.ru>, and Nano ID (https://github.com/ai/nanoid), MIT License, Copyright 2017 Andrey Sitnik
+<andrey@sitnik.ru>.
+
+The word captions' styles are adapted from pycaps (https://github.com/francozanardi/pycaps), MIT License,
+Copyright (c) 2025 Franco Zanardi.
+
+Caption fonts:
+- Bangers.ttf: Bangers, © 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers), SIL Open Font License 1.1.
+- ArchivoBlack.ttf: Archivo Black, © 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack), SIL OFL 1.1.
+- PressStart2P.ttf: Press Start 2P, © 2012 The Press Start 2P Project Authors (cody@zone38.net), Reserved Font Name
+  "Press Start 2P", SIL OFL 1.1.
+The SIL Open Font License 1.1 is at https://openfontlicense.org.
+
+Additional bundled caption and title fonts are from github.com/google/fonts under the SIL Open Font License 1.1 or Apache License 2.0.
+Each font file carries its embedded copyright and license notice, except Alef-Bold.ttf (Alef, © 2012 Hagilda, SIL Open
+Font License 1.1) and Yellowtail-Regular.ttf (Yellowtail, © 2011 Brian J. Bonislawsky DBA Astigmatic, Apache License 2.0).
+
+Geist.ttf and GeistMono.ttf (variable, weights 100–900): Geist and Geist Mono, © 2024 The Geist Project Authors
+(https://github.com/vercel/geist-font), from github.com/google/fonts, SIL Open Font License 1.1.
+
+The bundled webfont library (*.woff2, 98 families) uses the SIL Open Font License 1.1 or the Apache License 2.0.
+See FONT-LIBRARY-NOTICE.txt for each family's copyright and full license text.
+
+va-motion.js and va-caption-*.js are part of VidAgent (MIT License).
+
+MIT License (PostCSS, Nano ID, pycaps)
+--------------------------------------
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

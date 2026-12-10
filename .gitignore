@@ -1,0 +1,15 @@
+# Xcode & SwiftPM
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+build/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.profraw
+*.log
+
+# Local generated project (regenerated from project.yml via xcodegen)
+VidAgent.xcodeproj/
+MotionRuntime/

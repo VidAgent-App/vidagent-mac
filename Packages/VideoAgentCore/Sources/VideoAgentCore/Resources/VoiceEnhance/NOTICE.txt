@@ -1,0 +1,7 @@
+DeepFilterNet3: Copyright Hendrik Schroeter and contributors.
+Core ML conversion and Swift DSP: Copyright 2026 Kyle Howells.
+Runtime adapted from kylehowells/DeepFilterNet-mlx c6c4b9dc98c62bfa90ed66c5fd4f5d54e88c7b4f.
+Model: iky1e/DeepFilterNet3-Streaming-CoreML dfc12319b3a62d09e9d51aace480c981067b9d7b.
+Adaptations: Core ML + Accelerate only, pinned DSP data, cancellation, model caching, zeroed recurrent state.
+Licensed under MIT; copies of the upstream licenses are included.
+SHA256SUMS is the upstream model repository's own list: it also names files that are not needed here and not included.

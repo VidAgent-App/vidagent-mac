@@ -1,0 +1,8 @@
+{
+  "images" : [
+    { "filename" : "TIKTOK_SIMPLIFIED_NOTE_BLACK.svg", "idiom" : "universal" },
+    { "appearances" : [ { "appearance" : "luminosity", "value" : "dark" } ], "filename" : "TIKTOK_SIMPLIFIED_NOTE_WHITE.svg", "idiom" : "universal" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 },
+  "properties" : { "preserves-vector-representation" : true, "template-rendering-intent" : "original" }
+}

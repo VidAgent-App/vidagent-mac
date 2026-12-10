@@ -1,0 +1,9 @@
+6796e71c000712f22c30a9b8359b139ad363ea425fcae302ab85b85d728a2742  ./DeepFilterNet3-Streaming.mlpackage/Data/com.apple.CoreML/model.mlmodel
+1114ff972e25679e7f9707da85eee62659e1bdf50199035ecacba12e4ec0425d  ./DeepFilterNet3-Streaming.mlpackage/Data/com.apple.CoreML/weights/weight.bin
+1a9e9a167e295175f2ff7704e11e7fdf573afdebee1b5a3ee0e5d72cc0ed89f0  ./DeepFilterNet3-Streaming.mlpackage/Manifest.json
+1eaee808c5fb6b4e895ba30425285a5cdc5dd25bba2cd230f264c2200c331aec  ./LICENSE-APACHE
+24e6bb09c928af8d8e56268082f87413247ce36b39dd5d33add2f9893968065e  ./LICENSE-MIT
+15f07458a8b3befcf760ab247ca6b169d45e27fcfd699d99e292d6fe496b477c  ./README.md
+332f9e9c4ee639e9edd61b27a873e84270b1aab1355c728b97efe7bb1d1563a1  ./auxiliary.npz
+cc96fe1bf688e99ed9d31c26ad881d8e0799394862eb35e0be2513afcb3cf7ca  ./config.json
+fca0af2f25cad49d74fc9ac5f9155813416e4b350ec344bb433b4a48a9a76d38  ./model.safetensors
