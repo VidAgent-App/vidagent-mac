@@ -16,6 +16,8 @@ enum Updates {
 
   /// UserDefaults key controlling automatic update checks (default: true).
   static let autoCheckKey = "automaticUpdateChecks"
+  /// UserDefaults key opting into the update feed's optional beta channel (read by VAUpdater).
+  static let betaKey = "betaUpdates"
 
   static var automaticChecks: Bool {
     get { UserDefaults.standard.object(forKey: autoCheckKey) as? Bool ?? true }
@@ -75,18 +77,19 @@ struct UpdateCover: View {
       ZStack {
         VA.bg.ignoresSafeArea()
         VStack(spacing: 14) {
+          let appName = EditorHostRuntime.config.appDisplayName
           ProgressView().controlSize(.large)
-          Text(stage == .installing ? "Reopening VidAgent Open" : "Getting the latest version")
+          Text(stage == .installing ? "Reopening \(appName)" : "Getting the latest version")
             .font(.title2.weight(.semibold)).foregroundStyle(VA.text)
           Text(stage == .installing
-               ? "The update is going in. VidAgent Open reopens by itself in a moment."
-               : "VidAgent Open \(update.version) is downloading. It reopens by itself when it's ready, usually in a minute or two.")
+               ? "The update is going in. \(appName) reopens by itself in a moment."
+               : "\(appName) \(update.version) is downloading. It reopens by itself when it's ready, usually in a minute or two.")
             .font(.body).foregroundStyle(VA.dim).multilineTextAlignment(.center).frame(maxWidth: 420)
           if stage == .downloading {
             Button("Not now") { update.later() }
               .buttonStyle(.bordered).padding(.top, 6)
               .accessibilityIdentifier("updateCoverNotNow")
-            Text("It installs when you quit VidAgent Open instead.")
+            Text("It installs when you quit \(appName) instead.")
               .font(.footnote).foregroundStyle(VA.dim)
           }
         }

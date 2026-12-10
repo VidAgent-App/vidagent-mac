@@ -15,6 +15,8 @@ struct BridgeConfig: Decodable {
   let pid: Int?
   /// Authorizing client ID (required for local connector helpers so one external client never inherits another's bridge).
   let client: String?
+  /// Optional host scope identifier when a host distribution binds connector bridges to a specific user session.
+  let account: String?
 }
 
 enum Framing {
@@ -279,10 +281,10 @@ let statusTool: [String: Any] = [
   "inputSchema": ["type": "object", "properties": [String: Any]()]
 ]
 
-/// The file's port, token, and client, as one string: when it changes, so do the tools.
+/// The file's port, token, client and scope, as one string: when it changes, so do the tools.
 func configSignature() -> String {
   guard let cfg = loadConfig() else { return "none" }
-  return "\(cfg.port):\(cfg.token):\(cfg.client ?? "")"
+  return "\(cfg.port):\(cfg.token):\(cfg.client ?? ""):\(cfg.account ?? "")"
 }
 
 func loadConfig() -> BridgeConfig? {
@@ -292,11 +294,14 @@ func loadConfig() -> BridgeConfig? {
         cfg.port > 0, cfg.port <= 65535, !cfg.token.isEmpty else {
     return nil
   }
-  // Local connector helpers MUST be bound to an authorizing client.
+  // Local connector helpers MUST be bound to an authorizing client and matching host scope when present.
   if isConnector {
     let expectedClient = ProcessInfo.processInfo.environment["VIDAGENT_CONNECTOR_CLIENT"] ?? ""
+    let expectedAccount = ProcessInfo.processInfo.environment["VIDAGENT_CONNECTOR_ACCOUNT"] ?? ""
+    let cfgAccount = cfg.account ?? ""
     guard !expectedClient.isEmpty,
-          cfg.client == expectedClient else {
+          cfg.client == expectedClient,
+          cfgAccount == expectedAccount else {
       return nil
     }
   }

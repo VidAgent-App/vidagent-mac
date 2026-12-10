@@ -65,10 +65,10 @@ public enum ClipAnimations {
   }
 
   public static let builtInCombos: [Combo] = [
-    .init(id: "combo-zoom-in", name: "Slow zoom in", category: "Zoom", words: ["push in", "grow", "close in"]),
+    .init(id: "combo-zoom-in", name: "Slow zoom in", category: "Zoom", words: ["push in", "grow", "close in", "creep"]),
     .init(id: "combo-zoom-out", name: "Slow zoom out", category: "Zoom", words: ["pull back", "shrink", "reveal"]),
     .init(id: "combo-zoom-in-out", name: "Zoom in and out", category: "Zoom", words: ["breathe", "pulse", "push in", "pull back"]),
-    .init(id: "combo-pulse", name: "Pulse", category: "Zoom", words: ["beat", "breathe", "heartbeat", "bounce"]),
+    .init(id: "combo-pulse", name: "Pulse", category: "Zoom", words: ["beat", "breathe", "heartbeat", "throb", "bounce"]),
     .init(id: "combo-drift-left", name: "Drift left", category: "Drift", words: ["pan", "slide", "move", "float"]),
     .init(id: "combo-drift-right", name: "Drift right", category: "Drift", words: ["pan", "slide", "move", "float"]),
     .init(id: "combo-drift-up", name: "Drift up", category: "Drift", words: ["tilt", "rise", "float", "move"]),
@@ -76,9 +76,9 @@ public enum ClipAnimations {
     .init(id: "combo-zoom-left", name: "Zoom drifting left", category: "Drift", words: ["pan", "push in", "move"]),
     .init(id: "combo-zoom-right", name: "Zoom drifting right", category: "Drift", words: ["pan", "push in", "move"]),
     .init(id: "combo-swing", name: "Swing", category: "Swing", words: ["rock", "sway", "pendulum", "tilt"]),
-    .init(id: "combo-sway", name: "Sway", category: "Swing", words: ["rock", "gentle", "float"]),
+    .init(id: "combo-sway", name: "Sway", category: "Swing", words: ["rock", "gentle", "float", "boat"]),
     .init(id: "combo-turn", name: "Slow turn", category: "Swing", words: ["rotate", "tilt", "twist"]),
-    .init(id: "combo-handheld", name: "Handheld", category: "Camera", words: ["shaky", "camera shake", "wobble", "camera"]),
+    .init(id: "combo-handheld", name: "Handheld", category: "Camera", words: ["shaky", "camera shake", "wobble", "camera", "shake"]),
     .init(id: "combo-spin", name: "Spin around", category: "Camera", words: ["rotate", "twirl", "roll", "360", "turn"]),
   ]
 

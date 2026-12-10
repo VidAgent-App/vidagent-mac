@@ -615,6 +615,12 @@ struct ProjectsBrowser: View {
   private func projectCard(_ video: ProjectLibrary.Summary) -> some View {
     Button { if selecting { togglePicked(video.name) } else { openLocal(video) } } label: {
       VideoCard(video: video)
+      .overlay(alignment: .topLeading) {
+        if let accessory = EditorHostRuntime.shared.projectsRowAccessory(projectName: video.name) {
+          accessory
+            .padding(8)
+        }
+      }
       .overlay(alignment: .topTrailing) {
         if selecting && selectedProjects.contains(video.name) {
           ZStack {

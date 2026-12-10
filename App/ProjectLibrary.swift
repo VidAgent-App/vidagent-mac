@@ -91,7 +91,8 @@ final class ProjectLibrary {
     #endif
     let appSupport = AppFolders.support.appendingPathComponent("Projects")
     guard let home = getpwuid(getuid())?.pointee.pw_dir else { return appSupport }
-    let movies = URL(fileURLWithPath: String(cString: home)).appendingPathComponent("Movies/VidAgent Open", isDirectory: true)
+    let folderName = EditorHostRuntime.config.projectsFolderName
+    let movies = URL(fileURLWithPath: String(cString: home)).appendingPathComponent("Movies/\(folderName)", isDirectory: true)
     guard (try? fm.createDirectory(at: movies, withIntermediateDirectories: true)) != nil, fm.isWritableFile(atPath: movies.path) else { return appSupport }
     return movies
   }()

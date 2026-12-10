@@ -13,14 +13,14 @@ import VideoAgentCore
   init() { load() }
 
   /// The saved looks as they are on this device now.
-  func refresh() throws { load() }
-  func save(name: String, preset: [String: Any]) throws {
+  func refresh() async throws { load() }
+  func save(name: String, preset: [String: Any]) async throws {
     try write(all + [Preset(id: UUID().uuidString, name: name, preset: preset)])
   }
-  func rename(_ p: Preset, to name: String) throws {
+  func rename(_ p: Preset, to name: String) async throws {
     try write(all.map { $0.id == p.id ? Preset(id: $0.id, name: name, preset: $0.preset) : $0 })
   }
-  func delete(_ p: Preset) throws { try write(all.filter { $0.id != p.id }) }
+  func delete(_ p: Preset) async throws { try write(all.filter { $0.id != p.id }) }
 
   private func load() {
     let list = UserDefaults.standard.data(forKey: Self.key).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] } ?? []
@@ -71,7 +71,7 @@ struct TextPresetsGrid: View {
             .buttonStyle(.plain)
             .contextMenu {
               Button("Rename") { name = p.name; renaming = p }
-              Button("Delete", role: .destructive) { run { try presets.delete(p) } }
+              Button("Delete", role: .destructive) { run { try await presets.delete(p) } }
             }
             .accessibilityLabel(p.name)
             .accessibilityIdentifier("timeline.textPreset.\(p.name)")
@@ -81,7 +81,7 @@ struct TextPresetsGrid: View {
       }
     }
     .padding(.top, 6)
-    .onAppear { try? presets.refresh() }
+    .task { try? await presets.refresh() }
     .alert("Name this look", isPresented: $naming) {
       TextField("My look", text: $name)
       Button("Save") { save() }
@@ -89,7 +89,7 @@ struct TextPresetsGrid: View {
     }
     .alert("Rename this look", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
       TextField("My look", text: $name)
-      Button("Save") { if let p = renaming { let n = name; run { try presets.rename(p, to: n) } } }
+      Button("Save") { if let p = renaming { let n = name; run { try await presets.rename(p, to: n) } } }
       Button("Cancel", role: .cancel) {}
     }
     .alert("Couldn't do that", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
@@ -115,11 +115,11 @@ struct TextPresetsGrid: View {
   private func save() {
     guard let preset = model.panelTextPreset else { return }
     let n = name.trimmingCharacters(in: .whitespaces).isEmpty ? "My look" : name
-    run { try presets.save(name: n, preset: preset) }
+    run { try await presets.save(name: n, preset: preset) }
   }
 
-  private func run(_ work: () throws -> Void) {
-    do { try work() } catch { problem = error.localizedDescription }
+  private func run(_ work: @escaping () async throws -> Void) {
+    Task { do { try await work() } catch { problem = error.localizedDescription } }
   }
 
   /// A preset's tile: "Aa" drawn in its look.
@@ -180,7 +180,7 @@ struct CaptionPresetsGrid: View {
             .buttonStyle(.plain)
             .contextMenu {
               Button("Rename") { name = p.name; renaming = p }
-              Button("Delete", role: .destructive) { run { try presets.delete(p) } }
+              Button("Delete", role: .destructive) { run { try await presets.delete(p) } }
             }
             .accessibilityLabel(p.name)
             .accessibilityIdentifier("timeline.captionPreset.\(p.name)")
@@ -190,7 +190,7 @@ struct CaptionPresetsGrid: View {
       }
     }
     .padding(.top, 2)
-    .onAppear { try? presets.refresh() }
+    .task { try? await presets.refresh() }
     .alert("Name this look", isPresented: $naming) {
       TextField("My look", text: $name)
       Button("Save") { save() }
@@ -198,7 +198,7 @@ struct CaptionPresetsGrid: View {
     }
     .alert("Rename this look", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
       TextField("My look", text: $name)
-      Button("Save") { if let p = renaming { let n = name; run { try presets.rename(p, to: n) } } }
+      Button("Save") { if let p = renaming { let n = name; run { try await presets.rename(p, to: n) } } }
       Button("Cancel", role: .cancel) {}
     }
     .alert("Couldn't do that", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
@@ -210,10 +210,10 @@ struct CaptionPresetsGrid: View {
     guard let line = model.captionLines.first(where: { keys.contains($0.key) }) else { return }
     let preset = model.captionPreset(line)
     let n = name.trimmingCharacters(in: .whitespaces).isEmpty ? "My look" : name
-    run { try presets.save(name: n, preset: preset) }
+    run { try await presets.save(name: n, preset: preset) }
   }
 
-  private func run(_ work: () throws -> Void) {
-    do { try work() } catch { problem = error.localizedDescription }
+  private func run(_ work: @escaping () async throws -> Void) {
+    Task { do { try await work() } catch { problem = error.localizedDescription } }
   }
 }

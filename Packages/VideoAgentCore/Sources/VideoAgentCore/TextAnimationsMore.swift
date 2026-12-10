@@ -21,6 +21,7 @@ extension TextAnimations {
     ("neon-throb", "Neon throb"),
   ]
   /// The ones that move each letter on its own (all but Blink, Dissolve and Shine streak).
+  static let moreLooks: Set = ["open-out", "dissolve", "shine-streak", "feather", "circle", "ring", "neon-throb"]
   static let moreLetterMoves = Set(moreMoves.map(\.id)).subtracting(["dissolve", "shine-streak"]),
              moreLetterLoops = Set(moreLoops.map(\.id)).subtracting(["blink"])
   /// What an In or Out is called in the Out slot, where it isn't its In's name: an Out is its In backwards, so the In

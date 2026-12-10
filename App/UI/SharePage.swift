@@ -98,6 +98,14 @@ final class SaveShare {
     return now.timeIntervalSince(r.at) <= Self.showWithin ? r : nil
   }
 
+  /// Whether a Save for `project` is waiting for its render to finish.
+  func isWaiting(for project: String) -> Bool { waiting?.project == project }
+
+  /// Cancels any waiting Save for `project`.
+  func cancelWaiting(for project: String) {
+    if waiting?.project == project { waiting = nil }
+  }
+
   /// Whether a page is ready for `project` (the screen tries to take it).
   func isReady(for project: String) -> Bool { ready?.project == project }
 

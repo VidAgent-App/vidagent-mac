@@ -94,6 +94,55 @@ struct MacSplit: View {
     if FrontProbe.userSceneIDs().count <= 1 { library.atHome = true }
   }
 
+  @ViewBuilder
+  private var projectsHomePage: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 20) {
+        MacProjectsHeroBanner(
+          onCreateEditor: {
+            if let created = createNewInThisWindow() {
+              FirstRun.openInEditor(created, sceneID: front.sceneID)
+            }
+          },
+          onExplore: { showHomeInThisWindow(.explore) }
+        )
+        if let extraHero = EditorHostRuntime.shared.extraProjectsHeroSection(library: library, openProject: openInThisWindow) {
+          extraHero
+        }
+        ProjectsBrowser(library: library, open: openInThisWindow, showsTitle: true, projectFolders: folders)
+      }
+      .padding(24)
+    }
+    .background(MacTheme.windowBg.ignoresSafeArea())
+  }
+
+  @ViewBuilder
+  private func detailContent(store: ProjectStore) -> some View {
+    if showingHome {
+      if activeHomePage == .projects {
+        projectsHomePage
+      } else if activeHomePage == .templates {
+        ScrollView {
+          TemplatesPage(use: { usingTemplate = $0 }, showsTitle: true).padding(24)
+        }
+        .background(MacTheme.windowBg.ignoresSafeArea())
+      } else {
+        ExplorePage(
+          library: library,
+          apply: { style, name in if let dest = applyCaptions(style, name) { openInThisWindow(dest) } }
+        )
+      }
+    } else if let customView = EditorHostRuntime.shared.customProjectView(store: library.hold(activeStore), openProject: openInThisWindow) {
+      customView
+        .environment(store)
+        .id("\(store.name)#\(library.opened)")
+    } else {
+      SimpleDesign(store: library.hold(activeStore), goHome: nil, openProject: openInThisWindow)
+        .environment(store)
+        .id("\(store.name)#\(library.opened)")
+    }
+  }
+
   var body: some View {
     let store = activeStore
     HStack(spacing: 0) {
@@ -110,45 +159,8 @@ struct MacSplit: View {
                  canTriggerShortcut: { front.key && front.front })
         .frame(width: sidebarW)
       Rectangle().fill(MacTheme.hairline).frame(width: 1).ignoresSafeArea()
-      Group {
-        if showingHome {
-          if activeHomePage == .projects {
-            ScrollView {
-              VStack(alignment: .leading, spacing: 20) {
-                MacProjectsHeroBanner(
-                  onCreateEditor: {
-                    if let created = createNewInThisWindow() {
-                      FirstRun.openInEditor(created, sceneID: front.sceneID)
-                    }
-                  },
-                  onExplore: { showHomeInThisWindow(.explore) }
-                )
-                ProjectsBrowser(library: library, open: openInThisWindow, showsTitle: true, projectFolders: folders)
-              }
-              .padding(24)
-            }
-            .background(MacTheme.windowBg.ignoresSafeArea())
-          } else if activeHomePage == .templates {
-            // your templates (TemplatesPage.swift)
-            ScrollView {
-              TemplatesPage(use: { usingTemplate = $0 }, showsTitle: true).padding(24)
-            }
-            .background(MacTheme.windowBg.ignoresSafeArea())
-          } else {
-            ExplorePage(
-              library: library,
-              apply: { style, name in if let dest = applyCaptions(style, name) { openInThisWindow(dest) } }
-            )
-          }
-        } else {
-          SimpleDesign(store: library.hold(activeStore), goHome: nil, openProject: openInThisWindow)
-            .environment(store)
-            // fresh views per project, keyed on this window's own project so another window opening a different project
-            // never replaces this editor
-            .id("\(store.name)#\(library.opened)")
-        }
-      }
-      .frame(maxWidth: .infinity)
+      detailContent(store: store)
+        .frame(maxWidth: .infinity)
     }
     .folderPrompts(folders)
     .onAppear {
@@ -463,16 +475,21 @@ private struct MacSidebar: View {
       }
       }
       // Settings, at the foot of the sidebar
-      HStack(spacing: 8) {
-        Button(action: openSettings) {
-          Image(systemName: "gearshape").font(.system(size: 17, weight: .semibold)).foregroundStyle(VA.text)
-            .frame(width: 38, height: 38)
-            .background(MacTheme.controlBg, in: Circle())
+      VStack(spacing: 8) {
+        if !collapsed, let extraFooter = EditorHostRuntime.shared.extraSidebarFooter(library: library) {
+          extraFooter
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Settings")
-        .accessibilityIdentifier("sidebar-settings")
-        if !collapsed { Spacer() }
+        HStack(spacing: 8) {
+          Button(action: openSettings) {
+            Image(systemName: "gearshape").font(.system(size: 17, weight: .semibold)).foregroundStyle(VA.text)
+              .frame(width: 38, height: 38)
+              .background(MacTheme.controlBg, in: Circle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("Settings")
+          .accessibilityIdentifier("sidebar-settings")
+          if !collapsed { Spacer() }
+        }
       }
       .padding(collapsed ? 8 : 12)
       .overlay(alignment: .top) { Rectangle().fill(MacTheme.hairline).frame(height: 1) }
@@ -912,9 +929,15 @@ extension View {
   /// file first (the dragged file is only readable during the drop), then handed over on the main actor.
   func mediaDrop(isTargeted: Binding<Bool>, perform: @escaping @MainActor ([URL]) -> Void) -> some View {
     onDrop(of: MediaDrop.types, isTargeted: isTargeted) { providers in
+      guard !EditorHostRuntime.shared.isMenuLocked else { return false }
+      let sessionToken = EditorHostRuntime.shared.captureSessionToken()
       Task { @MainActor in
         let urls = await MediaDrop.files(from: providers)
         guard !urls.isEmpty else { return }
+        guard EditorHostRuntime.shared.isSessionValid(sessionToken) else {
+          for u in urls { try? FileManager.default.removeItem(at: u.deletingLastPathComponent()) }
+          return
+        }
         perform(urls)
       }
       return true
@@ -981,10 +1004,11 @@ struct MacCommands: Commands {
     return .none
   }
   private func ensureMainWindow() {
-    if !RenderHost.hasUserWindow { openWindow(id: VidAgentApp.mainWindow) }
+    if !RenderHost.hasUserWindow { openWindow(id: EditorHostRuntime.mainWindowID) }
   }
   var body: some Commands {
-    let editorInKey = TimelineMenu.shared.hasKeyEditor
+    let menuLocked = EditorHostRuntime.shared.isMenuLocked
+    let editorInKey = TimelineMenu.shared.hasKeyEditor && !menuLocked
     let recording = MacKeybindsStore.shared.isRecordingShortcut
     let importBinding = MacKeybindsStore.shared.binding(for: .importMedia)
     let importShortcut: KeyboardShortcut? = (!recording && !((TimelineMenu.shared.typing || TypingKeys.typing) && importBinding.conflictsWithTyping))
@@ -996,11 +1020,13 @@ struct MacCommands: Commands {
     }
     CommandGroup(replacing: .appSettings) {
       Button("Settings…") {
+        guard !menuLocked else { return }
         if !MacSettingsWindow.focusExistingIfOpen() {
           openWindow(id: MacSettingsWindow.id)
         }
       }
-      .keyboardShortcut(recording ? nil : KeyboardShortcut(",", modifiers: .command))
+      .keyboardShortcut((recording || menuLocked) ? nil : KeyboardShortcut(",", modifiers: .command))
+      .disabled(menuLocked)
     }
     CommandGroup(replacing: .newItem) {
       Button("New Video") {
@@ -1018,9 +1044,9 @@ struct MacCommands: Commands {
           }
         }
       }
-        .keyboardShortcut(recording ? nil : KeyboardShortcut("n", modifiers: .command)).disabled(editorInKey)
+        .keyboardShortcut(recording ? nil : KeyboardShortcut("n", modifiers: .command)).disabled(menuLocked || editorInKey)
       Button("New Folder") { ensureMainWindow(); ProjectFolders.shared.beginCreate() }
-        .keyboardShortcut(recording ? nil : KeyboardShortcut("n", modifiers: [.command, .shift]))
+        .keyboardShortcut(recording ? nil : KeyboardShortcut("n", modifiers: [.command, .shift])).disabled(menuLocked)
       Button(editorInKey ? "Import Media…" : "Add Media…") {
         if editorInKey {
           _ = TimelineMenu.shared.importMedia()
@@ -1037,14 +1063,14 @@ struct MacCommands: Commands {
         }
       }
         .keyboardShortcut(importShortcut)
-        .disabled(editorInKey && !TimelineMenu.shared.canImportMedia)
+        .disabled(menuLocked || (editorInKey && !TimelineMenu.shared.canImportMedia))
     }
-    CommandGroup(after: .newItem) { FileMenuItems(menu: TimelineMenu.shared) }
+    CommandGroup(after: .newItem) { FileMenuItems(menu: TimelineMenu.shared, locked: menuLocked) }
     CommandMenu("Video") {
       Button("Quick Finder") { _ = TimelineMenu.shared.openQuickFinder() }
-        .keyboardShortcut(recording ? nil : KeyboardShortcut("k", modifiers: .command)).disabled(!editorInKey || !TimelineMenu.shared.canOpenQuickFinder)
+        .keyboardShortcut((recording || menuLocked) ? nil : KeyboardShortcut("k", modifiers: .command)).disabled(menuLocked || !editorInKey || !TimelineMenu.shared.canOpenQuickFinder)
       Button("Explore") {
-        guard !editorInKey else { return }
+        guard !menuLocked, !editorInKey else { return }
         switch resolveTargetScene() {
         case .none: return
         case .newWindow:
@@ -1054,12 +1080,12 @@ struct MacCommands: Commands {
           library.postExplore(sceneID: id)
         }
       }
-        .keyboardShortcut(recording ? nil : KeyboardShortcut("e", modifiers: [.command, .shift])).disabled(editorInKey)
+        .keyboardShortcut((recording || menuLocked) ? nil : KeyboardShortcut("e", modifiers: [.command, .shift])).disabled(menuLocked || editorInKey)
     }
     // the open timeline's keys, each beside its command (TimelineMenu.swift)
     CommandGroup(after: .toolbar) {
-      let canView = !recording && TimelineMenu.shared.canToggleDesktopView
-      let canSplit = !recording && TimelineMenu.shared.canToggleVerticalSplit
+      let canView = !menuLocked && !recording && TimelineMenu.shared.canToggleDesktopView
+      let canSplit = !menuLocked && !recording && TimelineMenu.shared.canToggleVerticalSplit
       Button("Toggle Media Browser") {
         _ = TimelineMenu.shared.toggleBrowser()
       }
@@ -1089,9 +1115,9 @@ struct MacCommands: Commands {
       }
         .disabled(!canView)
     }
-    CommandMenu("Timeline") { TimelineMenuItems(menu: TimelineMenu.shared) }
+    CommandMenu("Timeline") { TimelineMenuItems(menu: TimelineMenu.shared, locked: menuLocked) }
     // Undo, Redo, Copy and Paste that reach the timeline too (TimelineMenu.swift: the system's kept their keys from it)
-    CommandGroup(replacing: .undoRedo) { EditMenuItems() }
-    CommandGroup(replacing: .pasteboard) { PasteboardMenuItems() }
+    CommandGroup(replacing: .undoRedo) { EditMenuItems(locked: menuLocked) }
+    CommandGroup(replacing: .pasteboard) { PasteboardMenuItems(locked: menuLocked) }
   }
 }

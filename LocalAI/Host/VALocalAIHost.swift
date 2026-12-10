@@ -32,8 +32,12 @@ final class VALocalAIHost: NSObject, VALocalAIPlugin {
   private var cancelledRunIDs: Set<String> = []
   private var tempDirs: [String: URL] = [:]
 
-  private static let apiKeyKeychainService = "com.vidagent.localai.apikey"
-  private static let binaryPathKeychainService = "com.vidagent.localai.binarypath"
+  private static let keychainPrefix: String = {
+    guard let id = Bundle.main.bundleIdentifier, !id.isEmpty else { return "com.vidagent" }
+    return id.hasSuffix(".app") ? String(id.dropLast(4)) : id
+  }()
+  private static let apiKeyKeychainService = "\(keychainPrefix).localai.apikey"
+  private static let binaryPathKeychainService = "\(keychainPrefix).localai.binarypath"
   private static let allowedProviders: Set<String> = ["claude", "codex", "grok", "gemini"]
   private static let allowedEfforts: Set<String> = ["none", "minimal", "low", "medium", "high", "xhigh", "max"]
   private static let allowedBinaryNames: [String: Set<String>] = [

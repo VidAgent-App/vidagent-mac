@@ -172,7 +172,8 @@ final class CutoutJobs {
     /// Asked for by an effect that follows the person (VideoEffectsPerson.swift), not by Remove BG: kept out of Remove
     /// BG's panel (its progress and failures) and its cancel, and not asked for again once it's failed.
     var forEffect = false
-    /// User-facing Remove BG work: Auto masks (`.vamask`) and Custom removal brush tracking (`.vastroke`),
+    var hd: Bool { kind.hasPrefix("hd") }
+    /// User-facing Remove BG work: Auto/HD masks (`.vamask`) and Custom removal brush tracking (`.vastroke`),
     /// excluding background person-effect jobs.
     var isRemoveBG: Bool { !forEffect && kind != PersonFaces.kind }
 
@@ -244,7 +245,7 @@ final class CutoutJobs {
   /// that follows the person asks, Job.forEffect). Waiting jobs of the same clip and kind the new one covers are dropped
   /// (a block dragged longer asks for more each step). An "hd" kind isn't made here; a project's HD masks still draw.
   func make(_ store: ProjectStore, clip: String, kind: String, from: Double, to: Double, forEffect: Bool = false) {
-    guard !kind.hasPrefix("hd") else { return }
+    guard !kind.hasPrefix("hd") || EditorHostRuntime.config.supportsRemoteCutout else { return }
     var job = Job(dir: store.dir, clip: clip, kind: kind, from: from, to: to)
     job.forEffect = forEffect
     guard !CutoutFiles.covered(store.dir, clip: clip, kind: kind, from: from, to: to),
@@ -460,7 +461,7 @@ final class CutoutJobs {
   func activeRemoveBGJobs(dir: URL) -> [ActiveJobInfo] {
     var out: [ActiveJobInfo] = []
     if let r = running, !runningCancelled, Self.sameDir(r.dir, dir), r.isRemoveBG {
-      let name = r.stroke != nil ? "Custom removal" : "Auto removal"
+      let name = r.stroke != nil ? "Custom removal" : (r.hd ? "HD removal" : "Auto removal")
       out.append(ActiveJobInfo(
         id: r.id,
         clip: r.clip,
@@ -471,7 +472,7 @@ final class CutoutJobs {
       ))
     }
     for q in queue where Self.sameDir(q.dir, dir) && q.isRemoveBG {
-      let name = q.stroke != nil ? "Custom removal" : "Auto removal"
+      let name = q.stroke != nil ? "Custom removal" : (q.hd ? "HD removal" : "Auto removal")
       out.append(ActiveJobInfo(
         id: q.id,
         clip: q.clip,
@@ -561,8 +562,23 @@ final class CutoutJobs {
             }
             try await StrokeTracker.track(file, from: job.from, to: job.to, rotate: rotate, stroke: stroke, progress: report).write(out)
             CutoutFiles.writeStrokeMeta(job.dir, clip: job.clip, stroke: stroke)
+          } else if job.hd {
+            let handled = try await EditorHostRuntime.shared.performRemoteCutout(
+              store: store,
+              file: file,
+              clip: job.clip,
+              kind: job.kind,
+              from: job.from,
+              to: job.to,
+              rotate: rotate,
+              out: out,
+              progress: reportStep
+            )
+            if !handled {
+              throw NSError(domain: "Cutouts", code: 1, userInfo: [NSLocalizedDescriptionKey: "Remote HD cutout is not available in this build."])
+            }
           } else {
-            EdgeMatteModels.shared.prefetch()
+            try await EditorHostRuntime.shared.prepareOnDeviceCutout(quality: quality, progress: reportStep)
             try await CutoutMaker.make(file, from: job.from, to: job.to, rotate: rotate, person: person,
                                        quality: quality, out: out, onPartial: reportPartial, progress: report)
           }

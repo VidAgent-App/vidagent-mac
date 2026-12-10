@@ -4,8 +4,9 @@ import SwiftUI
 import UIKit
 
 struct MacSettingsWindow: View {
+  @Environment(ProjectLibrary.self) private var library
   static let id = "settings"
-  static let windowTitle = "VidAgent Open Settings"
+  static var windowTitle: String { "\(EditorHostRuntime.config.appDisplayName) Settings" }
 
   /// Tracks live Settings `UIWindow` instances so `FrontProbe` and `RenderHost` don't mistake Settings
   /// for a project/main window and `⌘,` focuses an already-open Settings window instead of spawning duplicates.
@@ -57,16 +58,45 @@ struct MacSettingsWindow: View {
   /// Optional tab request when opened programmatically (e.g. "Customize Shortcuts…" from ⌘/ HUD).
   @MainActor @Observable final class Router {
     static let shared = Router()
-    var requestedTab: Tab? = nil
+    var requestedTabID: String? = nil
     var openCount: Int = 0
 
     func request(_ tab: Tab) {
-      requestedTab = tab
+      requestedTabID = tab.id
+      openCount += 1
+    }
+
+    func request(tabID: String) {
+      requestedTabID = tabID
       openCount += 1
     }
   }
 
-  @State private var selectedTab: Tab = .general
+  private struct SidebarEntry: Identifiable {
+    let id: String
+    let title: String
+    let icon: String
+    let builtIn: Tab?
+    let contribution: SettingsTabContribution?
+  }
+
+  private var sidebarEntries: [SidebarEntry] {
+    let extras = EditorHostRuntime.shared.extraSettingsTabs()
+    let leading = extras.filter { $0.placement == .leading }.map {
+      SidebarEntry(id: $0.id, title: $0.title, icon: $0.systemImage, builtIn: nil, contribution: $0)
+    }
+    let beforeHelp = extras.filter { $0.placement == .beforeHelp }.map {
+      SidebarEntry(id: $0.id, title: $0.title, icon: $0.systemImage, builtIn: nil, contribution: $0)
+    }
+    var entries: [SidebarEntry] = leading
+    for tab in Tab.allCases {
+      if tab == .help { entries.append(contentsOf: beforeHelp) }
+      entries.append(SidebarEntry(id: tab.id, title: tab.rawValue, icon: tab.icon, builtIn: tab, contribution: nil))
+    }
+    return entries
+  }
+
+  @State private var selectedTabID: String = Tab.general.id
   /// The projects folder's size, once it's been measured.
   @State private var projectsBytes: Int64?
   @AppStorage(Appearance.key) private var appearance = Appearance.system
@@ -75,30 +105,46 @@ struct MacSettingsWindow: View {
   private var proxyMonitor: PreviewProxyMonitor { .shared }
 
   var body: some View {
-    HStack(spacing: 0) {
-      sidebar
-      Rectangle().fill(MacTheme.hairline).frame(width: 1)
-      detailPane
+    Group {
+      if EditorHostRuntime.shared.isMenuLocked {
+        if let gate = EditorHostRuntime.shared.accessGateOverlay() {
+          gate
+        } else {
+          VStack(spacing: 10) {
+            Image(systemName: "lock.fill").font(.system(size: 28)).foregroundStyle(MacTheme.textSecondary)
+            Text("Settings are unavailable right now.").font(.subheadline).foregroundStyle(MacTheme.textSecondary)
+          }
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+      } else {
+        HStack(spacing: 0) {
+          sidebar
+          Rectangle().fill(MacTheme.hairline).frame(width: 1)
+          detailPane
+        }
+      }
     }
     .frame(minWidth: 720, idealWidth: 840, minHeight: 520, idealHeight: 620)
     .background(MacTheme.windowBg)
     .background(MacSettingsWindowProbe())
     .macControls()
     .onAppear {
-      if let req = Router.shared.requestedTab {
-        selectedTab = req
-        Router.shared.requestedTab = nil
+      if let req = Router.shared.requestedTabID {
+        selectedTabID = req
+        Router.shared.requestedTabID = nil
+      } else if let first = sidebarEntries.first {
+        selectedTabID = first.id
       }
       Appearance.apply(appearance)
     }
     .onChange(of: Router.shared.openCount) { _, _ in
-      if let req = Router.shared.requestedTab {
-        selectedTab = req
-        Router.shared.requestedTab = nil
+      if let req = Router.shared.requestedTabID {
+        selectedTabID = req
+        Router.shared.requestedTabID = nil
       }
     }
-    .onChange(of: selectedTab) { _, tab in
-      if tab != .shortcuts {
+    .onChange(of: selectedTabID) { _, tabID in
+      if tabID != Tab.shortcuts.id {
         MacKeybindsStore.shared.isRecordingShortcut = false
       }
     }
@@ -122,15 +168,15 @@ struct MacSettingsWindow: View {
 
       ScrollView {
         VStack(spacing: 2) {
-          ForEach(Tab.allCases) { tab in
-            let active = selectedTab == tab
-            Button { selectedTab = tab } label: {
+          ForEach(sidebarEntries) { entry in
+            let active = selectedTabID == entry.id
+            Button { selectedTabID = entry.id } label: {
               HStack(spacing: 9) {
-                Image(systemName: tab.icon)
+                Image(systemName: entry.icon)
                   .font(.system(size: 13, weight: active ? .semibold : .regular))
                   .foregroundStyle(active ? MacTheme.accentForeground : MacTheme.textSecondary)
                   .frame(width: 18)
-                Text(tab.rawValue)
+                Text(entry.title)
                   .font(.system(size: 12.5, weight: active ? .semibold : .medium))
                   .foregroundStyle(active ? MacTheme.accentForeground : MacTheme.textPrimary)
                   .lineLimit(1)
@@ -142,7 +188,7 @@ struct MacSettingsWindow: View {
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("settings.tab.\(tab.rawValue)")
+            .accessibilityIdentifier("settings.tab.\(entry.id)")
           }
         }
         .padding(.horizontal, 10)
@@ -152,7 +198,7 @@ struct MacSettingsWindow: View {
 
       if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
-        Text("VidAgent \(version)\(build.isEmpty ? "" : " (\(build))")")
+        Text("\(EditorHostRuntime.config.appDisplayName) \(version)\(build.isEmpty ? "" : " (\(build))")")
           .font(.system(size: 10.5))
           .foregroundStyle(MacTheme.textMuted)
           .padding(.horizontal, 14)
@@ -168,13 +214,17 @@ struct MacSettingsWindow: View {
   @ViewBuilder private var detailPane: some View {
     NavigationStack {
       Group {
-        switch selectedTab {
-        case .general: generalPane
-        case .appearance: appearancePane
-        case .automation: automationPane
-        case .shortcuts: MacKeybindsSettingsView()
-        case .storage: storagePane
-        case .help: helpPane
+        if let entry = sidebarEntries.first(where: { $0.id == selectedTabID }), let custom = entry.contribution {
+          custom.makeView(library)
+        } else {
+          switch Tab(rawValue: selectedTabID) ?? .general {
+          case .general: generalPane
+          case .appearance: appearancePane
+          case .automation: automationPane
+          case .shortcuts: MacKeybindsSettingsView()
+          case .storage: storagePane
+          case .help: helpPane
+          }
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -264,12 +314,17 @@ struct MacSettingsWindow: View {
                 .foregroundStyle(MacTheme.textMuted)
             }
           }
-          Text("Signed releases check vidagent.app/open/appcast.xml for new versions of VidAgent Open.")
+          let feedDisplay = (Bundle.main.infoDictionary?["SUFeedURL"] as? String)?
+            .replacingOccurrences(of: "https://", with: "") ?? "vidagent.app/open/appcast.xml"
+          Text("Signed releases check \(feedDisplay) for new versions of \(EditorHostRuntime.config.appDisplayName).")
             .font(.system(size: 11))
             .foregroundStyle(MacTheme.textSecondary)
             .padding(.horizontal, 14)
             .padding(.bottom, 10)
             .fixedSize(horizontal: false, vertical: true)
+        }
+        if let extra = EditorHostRuntime.shared.extraSettingsGeneralSection() {
+          extra
         }
       }
       .padding(22)
@@ -364,6 +419,9 @@ struct MacSettingsWindow: View {
             .padding(.bottom, 10)
             .fixedSize(horizontal: false, vertical: true)
         }
+        if let extra = EditorHostRuntime.shared.extraSettingsStorageSection() {
+          extra
+        }
         VStack(alignment: .leading, spacing: 8) {
           Text("Trash").font(.system(size: 13, weight: .semibold)).foregroundStyle(MacTheme.textPrimary)
           MacTrashList { Task { await measureProjects() } }
@@ -383,7 +441,7 @@ struct MacSettingsWindow: View {
       VStack(alignment: .leading, spacing: 20) {
         paneHeader("Help", subtitle: "Keyboard reference and open-source credits.")
         SettingsSection("Resources") {
-          Button { selectedTab = .shortcuts } label: {
+          Button { selectedTabID = Tab.shortcuts.id } label: {
             SettingsLine("keyboard", "Customize Keyboard Shortcuts") { SettingsValue(text: "⌘/") }
           }
           .buttonStyle(.plain)

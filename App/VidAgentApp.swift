@@ -11,6 +11,7 @@ struct VidAgentApp: App {
   @State private var library = ProjectLibrary()
 
   init() {
+    StandaloneHost.install()
     AppFolders.install()
     CaptionStyle.registerFonts()
     FontDownloads.installTextFonts()
@@ -19,7 +20,7 @@ struct VidAgentApp: App {
     EdgeMatteModels.configure()
   }
 
-  static let mainWindow = "main"
+  static let mainWindow = EditorHostRuntime.mainWindowID
 
   var body: some Scene {
     WindowGroup(id: Self.mainWindow) {

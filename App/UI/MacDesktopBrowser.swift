@@ -331,6 +331,15 @@ struct MacDesktopBrowser: View {
           sidebarRow("Import Files…", active: false, action: actions.importMedia)
           sidebarRow("From Photos…", active: false, action: actions.importFromPhotos)
           sidebarRow("Record Camera…", active: false, action: actions.openCamera)
+          let extraMediaActions = EditorHostRuntime.shared.extraMediaSidebarActions()
+          if !extraMediaActions.isEmpty {
+            sidebarDivider
+            ForEach(extraMediaActions) { item in
+              sidebarRow(item.title, active: false) {
+                item.action(model, desktop)
+              }
+            }
+          }
 
         case .audio:
           sidebarGroupHeader("Audio", expanded: true)
@@ -1774,12 +1783,17 @@ struct MacDesktopBrowser: View {
   // MARK: - Audio Pane (Inline Sound FX & Audio Tools)
 
   private func audioPane(showInlineFilters: Bool) -> some View {
-    MacDesktopAudioBrowserView(
-      model: model,
-      section: $audioSection,
-      showSectionStrip: showInlineFilters,
-      actions: actions
-    )
+    VStack(spacing: 0) {
+      if let extra = EditorHostRuntime.shared.extraAudioBrowserSections(model: model, desktop: desktop) {
+        extra
+      }
+      MacDesktopAudioBrowserView(
+        model: model,
+        section: $audioSection,
+        showSectionStrip: showInlineFilters,
+        actions: actions
+      )
+    }
   }
 
   // MARK: - Text Pane (Default Text + One-Click & Draggable Text Effects & Text Templates)
@@ -1885,7 +1899,12 @@ struct MacDesktopBrowser: View {
   // MARK: - Stickers Pane (Shapes, Own Pictures + Drag to Timeline)
 
   private var stickersPane: some View {
-    MacDesktopStickersBrowserView(model: model, startDrawing: actions.startDrawing)
+    VStack(spacing: 0) {
+      if let extra = EditorHostRuntime.shared.extraStickerBrowserSections(model: model, desktop: desktop) {
+        extra
+      }
+      MacDesktopStickersBrowserView(model: model, startDrawing: actions.startDrawing)
+    }
   }
 
   // MARK: - Effects Pane (Effect Hubs + Selected Clip Targeting)
@@ -1982,7 +2001,12 @@ struct MacDesktopBrowser: View {
               let trying = model.isTrying("effect:\(t.id)")
               let starred = effectFavorites.ids.contains(t.id)
               // (a tap tries it on the video, its + attaches to the selected clip/overlay or adds a timeline effect block)
-              MacLookTile(id: "effect.\(t.id)", title: t.name, active: isActive, trying: trying, tryIt: { model.tryEffect(t) }) {
+              let locked = EditorHostRuntime.shared.isAssetLocked(.effect, id: t.id, builtIn: true)
+              MacLookTile(id: "effect.\(t.id)", title: t.name, active: isActive, trying: trying, tryIt: {
+                guard EditorHostRuntime.shared.requestAssetAccess(.effect, id: t.id, builtIn: true) else { return }
+                model.tryEffect(t)
+              }) {
+                guard EditorHostRuntime.shared.requestAssetAccess(.effect, id: t.id, builtIn: true) else { return }
                 model.endLookTrial()
                 MacCreativeRecents.shared.record(t.id, kind: .effects)
                 if let ovIdx = model.selectedClipOverlay, model.cut.clipOverlays.indices.contains(ovIdx) {
@@ -2019,6 +2043,16 @@ struct MacDesktopBrowser: View {
                 }
                 .buttonStyle(.plain)
                 .padding(4)
+              }
+              .overlay(alignment: .topLeading) {
+                if locked {
+                  Image(systemName: "lock.fill")
+                    .font(.system(size: 8.5, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .frame(width: 17, height: 17)
+                    .background(Color.black.opacity(0.6), in: Circle())
+                    .padding(4)
+                }
               }
               .disabled(model.laneShape.noPieces)
               .draggable("va-effect:\(t.id)")
@@ -2178,8 +2212,13 @@ struct MacDesktopBrowser: View {
     }()
     let trying = model.isTrying("filter:\(builtIn ? 1 : 0):\(name)")
     let starred = filterFavorites.ids.contains(filterKey(name: name, builtIn: builtIn))
+    let locked = EditorHostRuntime.shared.isAssetLocked(.filter, id: name, builtIn: builtIn)
     return MacLookTile(id: "filter.\(name)", title: name, active: isActive, trying: trying,
-                       tryIt: { model.tryFilter(name, builtIn: builtIn) }) {
+                       tryIt: {
+                         guard EditorHostRuntime.shared.requestAssetAccess(.filter, id: name, builtIn: builtIn) else { return }
+                         model.tryFilter(name, builtIn: builtIn)
+                       }) {
+      guard EditorHostRuntime.shared.requestAssetAccess(.filter, id: name, builtIn: builtIn) else { return }
       model.endLookTrial()
       recordRecentFilter(name: name, builtIn: builtIn)
       if model.selected != nil || model.selectedClipOverlay != nil {
@@ -2216,6 +2255,16 @@ struct MacDesktopBrowser: View {
       .buttonStyle(.plain)
       .padding(4)
       .help(starred ? "Remove from Favorites" : "Add to Favorites")
+    }
+    .overlay(alignment: .topLeading) {
+      if locked {
+        Image(systemName: "lock.fill")
+          .font(.system(size: 8.5, weight: .bold))
+          .foregroundStyle(.white.opacity(0.9))
+          .frame(width: 17, height: 17)
+          .background(Color.black.opacity(0.6), in: Circle())
+          .padding(4)
+      }
     }
     .disabled(model.laneShape.noPieces)
     .draggable("va-filter:\(builtIn ? "1" : "0"):\(name)")
@@ -2305,7 +2354,9 @@ struct MacDesktopBrowser: View {
                 let starred = favorites.isTransitionFavorite(k.kind)
                 let trying = model.isTrying("transition:\(k.kind)")
                 // (a tap tries it on the cut nearest the playhead, its + adds it to the active main cut OR overlay join)
+                let locked = EditorHostRuntime.shared.isAssetLocked(.transition, id: k.kind, builtIn: true)
                 MacLookTile(id: "transition.\(k.kind)", title: k.name, active: isActive, trying: trying, tryIt: {
+                  guard EditorHostRuntime.shared.requestAssetAccess(.transition, id: k.kind, builtIn: true) else { return }
                   if let ovInto = targetOverlayJoinIndex() {
                     model.addOverlayTransition(k.kind, into: ovInto)
                     model.openOverlayTransition(ovInto)
@@ -2318,6 +2369,7 @@ struct MacDesktopBrowser: View {
                   }
                   model.tryTransition(k.kind, at: cutIndex)
                 }) {
+                  guard EditorHostRuntime.shared.requestAssetAccess(.transition, id: k.kind, builtIn: true) else { return }
                   model.endLookTrial()
                   MacCreativeRecents.shared.record(k.kind, kind: .transitions)
                   if let ovInto = targetOverlayJoinIndex() {
@@ -2351,6 +2403,16 @@ struct MacDesktopBrowser: View {
                   .buttonStyle(.plain)
                   .padding(4)
                   .help(starred ? "Remove from Favorites" : "Add to Favorites")
+                }
+                .overlay(alignment: .topLeading) {
+                  if locked {
+                    Image(systemName: "lock.fill")
+                      .font(.system(size: 8.5, weight: .bold))
+                      .foregroundStyle(.white.opacity(0.9))
+                      .frame(width: 17, height: 17)
+                      .background(Color.black.opacity(0.6), in: Circle())
+                      .padding(4)
+                  }
                 }
                 .draggable("va-transition:\(k.kind)")
               }
@@ -2711,9 +2773,10 @@ private struct MacPreviewCard: View {
   var trying = false
 
   @State private var hovering = false
+  @State private var hostPoster: UIImage?
 
   var body: some View {
-    let poster: UIImage? = thumb
+    let poster: UIImage? = thumb ?? hostPoster
 
     return VStack(spacing: 4) {
       ZStack(alignment: .bottomTrailing) {
@@ -2767,6 +2830,14 @@ private struct MacPreviewCard: View {
         .frame(maxWidth: .infinity)
     }
     .onHover { hovering = $0 }
+    .task(id: previewID) {
+      guard thumb == nil, let pid = previewID else { return }
+      let kind: EditorAssetKind = pid.hasPrefix("transition-") ? .transition : .effect
+      let lookup = pid.hasPrefix("transition-") ? String(pid.dropFirst("transition-".count)) : pid
+      if let url = EditorHostRuntime.shared.previewThumbnailURL(kind: kind, id: lookup) {
+        hostPoster = await AsyncImageThumbCache.load(url: url)
+      }
+    }
   }
 }
 
@@ -4240,9 +4311,11 @@ private struct MacDesktopCaptionsBrowserView: View {
             ForEach(styles, id: \.id) { s in
               let on = activeStyle == s.id
               let fav = catalog.isFavorite(s.id)
+              let locked = EditorHostRuntime.shared.isAssetLocked(.captionStyle, id: s.id, builtIn: true)
               VStack(spacing: 4) {
                 ZStack(alignment: .topTrailing) {
                   Button {
+                    guard EditorHostRuntime.shared.requestAssetAccess(.captionStyle, id: s.id, builtIn: true) else { return }
                     if let line = model.selectedLine ?? model.captionLines.first {
                       model.styleCaptions([line.key], s.id, all: true)
                       model.selectedCaption = line.key
@@ -4259,6 +4332,16 @@ private struct MacDesktopCaptionsBrowserView: View {
                       CaptionWords(style: s, scale: 0.46).padding(.horizontal, 6)
                     }
                     .frame(height: 50)
+                    .overlay(alignment: .topLeading) {
+                      if locked {
+                        Image(systemName: "lock.fill")
+                          .font(.system(size: 8.5, weight: .bold))
+                          .foregroundStyle(.white.opacity(0.9))
+                          .frame(width: 17, height: 17)
+                          .background(Color.black.opacity(0.6), in: Circle())
+                          .padding(4)
+                      }
+                    }
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(on ? MacTheme.accent : Color.white.opacity(0.08), lineWidth: on ? 1.75 : 1))
                   }
                   .buttonStyle(.plain)

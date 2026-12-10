@@ -37,18 +37,23 @@ struct TransitionPanel: View {
     ]),
   ]
 
-  static let tabs: [(name: String, kinds: [Kind])] = tabsOwn
-  static let kinds = tabs.flatMap(\.kinds)
-  static func name(_ kind: String) -> String { kinds.first { $0.kind == kind }?.name ?? kind }
+  @MainActor static var tabs: [(name: String, kinds: [Kind])] {
+    let extra = EditorHostRuntime.shared.extraTransitionTabs().map { tab in
+      (name: tab.title, kinds: tab.items.map { ($0.kind, $0.label, $0.icon, $0.keywords) })
+    }
+    return extra.isEmpty ? tabsOwn : extra
+  }
+  @MainActor static var kinds: [Kind] { tabs.flatMap(\.kinds) }
+  @MainActor static func name(_ kind: String) -> String { kinds.first { $0.kind == kind }?.name ?? kind }
 
-  static func found(_ query: String) -> [Kind] {
+  @MainActor static func found(_ query: String) -> [Kind] {
     guard !LibrarySearch.isBlank(query) else { return kinds }
     return LibrarySearch.ranked(tabs.flatMap { t in t.kinds.map { (t.name, $0) } }, query) {
       LibrarySearch.Item(name: $0.1.name, category: $0.0, words: $0.1.words)
     }.map(\.1)
   }
 
-  static func tab(of kind: String?) -> String {
+  @MainActor static func tab(of kind: String?) -> String {
     tabs.first { $0.kinds.contains { $0.kind == kind } }?.name ?? tabs[0].name
   }
 
@@ -161,6 +166,7 @@ struct TransitionPanel: View {
   }
 
   private func applyKind(_ kind: String?) {
+    if let kind, !EditorHostRuntime.shared.requestAssetAccess(.transition, id: kind, builtIn: true) { return }
     let now = model.cut.pieces.indices.contains(model.transitionCut ?? -1) ? model.cut.pieces[model.transitionCut!].transition : nil
     let cap = model.cut.transitionCap(model.transitionCut ?? 0)
     let dur = now.flatMap { abs($0.dur - min(TimelineCut.defaultLength($0.kind), cap)) < 0.001 ? nil : $0.dur }

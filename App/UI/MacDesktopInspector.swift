@@ -563,6 +563,7 @@ struct MacDesktopInspector<ActivePanel: View>: View {
               }
               ForEach(quick, id: \.kind) { k in
                 tileChip(k.name, icon: k.icon, active: current?.kind == k.kind) {
+                  guard EditorHostRuntime.shared.requestAssetAccess(.transition, id: k.kind, builtIn: true) else { return }
                   model.setTransition(.init(kind: k.kind, dur: min(TimelineCut.defaultLength(k.kind), cap)), play: true)
                   model.settleTransition()
                 }
@@ -1065,6 +1066,7 @@ struct MacDesktopInspector<ActivePanel: View>: View {
                   ForEach(Filters.all, id: \.name) { f in
                     let on = b.grade.filter == f.name && b.grade.filterBuiltin == true
                     filterThumbTile(f.name, thumb: model.filterThumb(f.name, builtIn: true), active: on) {
+                      guard EditorHostRuntime.shared.requestAssetAccess(.filter, id: f.name, builtIn: true) else { return }
                       model.filterLookChange(editing: false, name: f.name, kind: "filter", rename: f.name) { g in
                         g.filter = f.name
                         g.filterBuiltin = true
@@ -2186,21 +2188,24 @@ struct MacDesktopInspector<ActivePanel: View>: View {
               .foregroundStyle(MacTheme.textSecondary)
               .frame(width: 64, alignment: .leading)
             Menu {
-              ForEach(MacCutoutModel.allCases) { choice in
+              ForEach(MacCutoutModel.availableCases) { choice in
                 Button {
+                  if choice.isRemoteHD {
+                    guard EditorHostRuntime.shared.requestAssetAccess(.remoteFeature, id: "cutout-hd", builtIn: false) else { return }
+                  }
                   desktop.cutoutModel = choice
                   model.remakeCutoutForCurrentModel()
                 } label: {
                   if activeModel == choice {
-                    Label(choice.rawValue, systemImage: "checkmark")
+                    Label(choice.displayTitle, systemImage: "checkmark")
                   } else {
-                    Text(choice.rawValue)
+                    Text(choice.displayTitle)
                   }
                 }
               }
             } label: {
               HStack(spacing: 4) {
-                Text(activeModel.rawValue)
+                Text(activeModel.displayTitle)
                   .font(.system(size: 11, weight: .medium))
                   .foregroundStyle(MacTheme.textPrimary)
                   .lineLimit(1)
@@ -2277,6 +2282,9 @@ struct MacDesktopInspector<ActivePanel: View>: View {
         }
         // Indented collapsible [✓] Stroke directly inside Auto removal
         inlineCutoutStrokeSubsection()
+        if let extraCutout = EditorHostRuntime.shared.extraCutoutInspectorButtons(model: model, desktop: desktop) {
+          extraCutout
+        }
       }
     }
 
@@ -3275,6 +3283,9 @@ struct MacDesktopInspector<ActivePanel: View>: View {
             }
           }
         }
+      }
+      if let extraVoice = EditorHostRuntime.shared.extraVoiceFilterChips(model: model, desktop: desktop) {
+        extraVoice
       }
     }
   }
@@ -4585,6 +4596,9 @@ struct MacDesktopInspector<ActivePanel: View>: View {
                     if !foc { model.endTyping() }
                   }
                   .onDisappear { model.endTyping() }
+                if let tts = EditorHostRuntime.shared.inlineTextToSpeechSection(model: model, desktop: desktop, textID: t.token.id) {
+                  tts
+                }
 
                 let selectedChars: Range<Int>? = {
                   guard let sel = inlineTextSelection,
@@ -7979,7 +7993,7 @@ struct MacTextPresetsInspectorPane: View {
             .buttonStyle(.plain)
             .contextMenu {
               Button("Rename") { name = p.name; renaming = p }
-              Button("Delete", role: .destructive) { run { try presets.delete(p) } }
+              Button("Delete", role: .destructive) { run { try await presets.delete(p) } }
             }
           }
         }
@@ -7996,7 +8010,7 @@ struct MacTextPresetsInspectorPane: View {
         }
       }
     }
-    .task { try? presets.refresh() }
+    .task { try? await presets.refresh() }
     .alert("Name this preset", isPresented: $naming) {
       TextField("My look", text: $name)
       Button("Save") { save() }
@@ -8007,7 +8021,7 @@ struct MacTextPresetsInspectorPane: View {
       Button("Save") {
         if let p = renaming {
           let n = name
-          run { try presets.rename(p, to: n) }
+          run { try await presets.rename(p, to: n) }
         }
       }
       Button("Cancel", role: .cancel) {}
@@ -8046,15 +8060,17 @@ struct MacTextPresetsInspectorPane: View {
   private func save() {
     guard let preset = model.panelTextPreset else { return }
     let n = name.trimmingCharacters(in: .whitespaces).isEmpty ? "My look" : name
-    run { try presets.save(name: n, preset: preset) }
+    run { try await presets.save(name: n, preset: preset) }
   }
 
-  private func run(_ work: () throws -> Void) {
-    do {
-      Self.tiles.removeAll()
-      try work()
-    } catch {
-      problem = error.localizedDescription
+  private func run(_ work: @escaping () async throws -> Void) {
+    Task {
+      do {
+        Self.tiles.removeAll()
+        try await work()
+      } catch {
+        problem = error.localizedDescription
+      }
     }
   }
 

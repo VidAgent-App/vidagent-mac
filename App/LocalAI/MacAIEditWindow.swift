@@ -91,6 +91,14 @@ struct MacAIEditWindow: View {
       self.onReloadFromStore = nil
       revision &+= 1
     }
+
+    func clearForLock() {
+      model = nil
+      desktop = nil
+      manager = nil
+      onReloadFromStore = nil
+      revision &+= 1
+    }
   }
 
   @Environment(\.dismiss) private var dismiss
@@ -100,7 +108,17 @@ struct MacAIEditWindow: View {
   var body: some View {
     let _ = host.revision
     Group {
-      if let model = host.model, !model.closed,
+      if EditorHostRuntime.shared.isMenuLocked {
+        if let gate = EditorHostRuntime.shared.accessGateOverlay() {
+          gate
+        } else {
+          VStack(spacing: 10) {
+            Image(systemName: "lock.fill").font(.system(size: 28)).foregroundStyle(MacTheme.textSecondary)
+            Text("AI Edit is unavailable right now.").font(.subheadline).foregroundStyle(MacTheme.textSecondary)
+          }
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+      } else if let model = host.model, !model.closed,
                 let desktop = host.desktop,
                 let manager = host.manager {
         MacEditPilotPanel(

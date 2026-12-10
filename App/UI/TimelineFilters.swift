@@ -180,7 +180,11 @@ struct FilterControls: View {
     // (an edit saved before one of our filters was renamed names it by its old name: the same tile, ours; a look of the
     // person's own by that old name is theirs, its own tile)
     let on = name.map { Filters.tileShows($0, ours: ours, filter: filter, mine: Set(mine), marked: builtIn) } ?? (filter == nil)
-    return Button { pick(name, ours) } label: {
+    let locked = name.map { EditorHostRuntime.shared.isAssetLocked(.filter, id: $0, builtIn: ours) } ?? false
+    return Button {
+      if let name, !EditorHostRuntime.shared.requestAssetAccess(.filter, id: name, builtIn: ours) { return }
+      pick(name, ours)
+    } label: {
       ZStack(alignment: .bottom) {
         if let name {
           Color.black.overlay { if let img = thumb(name, ours) { Image(uiImage: img).resizable().scaledToFill() } }
@@ -192,6 +196,16 @@ struct FilterControls: View {
       }
       .aspectRatio(0.8, contentMode: .fit)
       .clipShape(RoundedRectangle(cornerRadius: 6))
+      .overlay(alignment: .topTrailing) {
+        if locked {
+          Image(systemName: "lock.fill")
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(.white.opacity(0.9))
+            .frame(width: 18, height: 18)
+            .background(Color.black.opacity(0.6), in: Circle())
+            .padding(4)
+        }
+      }
       .overlay { RoundedRectangle(cornerRadius: 6).stroke(on ? Color.white : .clear, lineWidth: 2) }
     }
     .buttonStyle(.plain)

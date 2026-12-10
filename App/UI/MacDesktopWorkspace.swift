@@ -989,20 +989,34 @@ enum MacCutoutModel: String, CaseIterable, Identifiable {
   case fast = "Fast (Person)"
   case balanced = "Balanced"
   case highQuality = "High Quality"
+  case remoteHD = "HD (Remote)"
   var id: String { rawValue }
+
+  static var availableCases: [MacCutoutModel] {
+    EditorHostRuntime.config.supportsRemoteCutout
+      ? [.fast, .balanced, .highQuality, .remoteHD]
+      : [.fast, .balanced, .highQuality]
+  }
+
+  var displayTitle: String {
+    self == .remoteHD ? EditorHostRuntime.config.remoteCutoutLabel : rawValue
+  }
+
+  var isRemoteHD: Bool { self == .remoteHD }
 
   var subtitle: String {
     switch self {
     case .fast: return "Fastest on-device hair matting (512px)"
     case .balanced: return "Smart hair matting, keeps mic & props (720px)"
     case .highQuality: return "Maximum-res hair matting (1280px)"
+    case .remoteHD: return EditorHostRuntime.config.remoteCutoutDetail
     }
   }
 
   var coreQuality: CutoutQuality {
     switch self {
     case .fast: return .fast
-    case .balanced: return .balanced
+    case .balanced, .remoteHD: return .balanced
     case .highQuality: return .highQuality
     }
   }
@@ -1634,6 +1648,9 @@ final class MacEditorState {
     didSet {
       UserDefaults.standard.set(cutoutModel.rawValue, forKey: "mac.cutoutModel")
       CutoutJobs.shared.preferredQuality = cutoutModel.coreQuality
+      if !cutoutModel.isRemoteHD {
+        EditorHostRuntime.shared.warmUpCutoutModels()
+      }
     }
   }
   /// Per-overlay-row independent Track Height presets (`row 0 = V2`, `row 1 = V3`, …).
@@ -1648,7 +1665,7 @@ final class MacEditorState {
   var customRemovalActive = false {
     didSet {
       if customRemovalActive && !oldValue {
-        EdgeTAMModels.shared.warmUpIfOnWiFi()
+        EditorHostRuntime.shared.warmUpCutoutModels()
       }
     }
   }
@@ -2215,6 +2232,10 @@ struct MacEditorTopBar: View {
         .accessibilityIdentifier("timeline.proxyMode")
 
         MacActivityPill(model: model, saving: saving, estimating: estimating)
+
+        if let accessory = EditorHostRuntime.shared.workspaceTopBarAccessory(model: model, desktop: desktop) {
+          accessory
+        }
 
         ExportSettingsButton(store: model.store, open: $exportOpen)
 

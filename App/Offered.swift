@@ -7,7 +7,7 @@ import VideoAgentCore
 enum Offered {
   /// Styled word captions: Auto captions' templates and Explore's caption styles. Without them Auto captions makes
   /// plain captions, drawn as typed ones are.
-  static let captionStyles: Bool = MotionFiles.file("shell.html") != nil
+  static var captionStyles: Bool { MotionFiles.file("shell.html") != nil }
   /// The video effects a clip's Effects panel and Explore list.
   static var effects: Bool { !CreatorEffects.all.isEmpty || !VideoEffects.all.isEmpty }
   /// The sound effects library.

@@ -31,6 +31,11 @@ import Sparkle
     NotificationCenter.default.post(name: Self.stateChanged, object: nil, userInfo: info)
   }
 
+  /// Includes the feed's "beta" channel when opted in via the `betaUpdates` preference.
+  func allowedChannels(for updater: SPUUpdater) -> Set<String> {
+    UserDefaults.standard.bool(forKey: "betaUpdates") ? ["beta"] : []
+  }
+
   /// Starts Sparkle and, when automatic checks are enabled, checks in the background.
   @objc func start() {
     controller.startUpdater()

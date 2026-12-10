@@ -151,6 +151,12 @@ struct TimelineEditorHost: View {
           m.cameOnScreen()
         }
       }
+      if EditorHostRuntime.shared.isMenuLocked, let gate = EditorHostRuntime.shared.accessGateOverlay() {
+        gate
+      }
+    }
+    .onChange(of: EditorHostRuntime.shared.isMenuLocked) { _, locked in
+      if locked { model?.pause() }
     }
     .background(FrontProbeView(probe: hostFront, onSceneChange: { newSceneID in
       if registeredHost {
@@ -1724,6 +1730,11 @@ struct TimelineEditor: View {
         )
       }
     )
+    .overlay {
+      if let hostOverlay = EditorHostRuntime.shared.editorOverlay(model: model, desktop: desktop) {
+        hostOverlay
+      }
+    }
     .overlay(alignment: .top) {
       if !model.captionLines.isEmpty,
          let base = captionSyncBaseline,
@@ -2935,8 +2946,9 @@ struct TimelineEditor: View {
             }
           }
         } else if payload.hasPrefix("va-effect:") {
-          model.scrub(to: dropTime)
           let kind = String(payload.dropFirst("va-effect:".count))
+          guard EditorHostRuntime.shared.requestAssetAccess(.effect, id: kind, builtIn: true) else { return }
+          model.scrub(to: dropTime)
           if let t = CreatorEffects.template(kind), !model.cut.pieces.isEmpty {
             var overlayMainOnlyNote = false
             switch zone {
@@ -2988,6 +3000,7 @@ struct TimelineEditor: View {
           if parts.count == 2, !model.cut.pieces.isEmpty {
             let builtIn = parts[0] == "1"
             let name = parts[1]
+            guard EditorHostRuntime.shared.requestAssetAccess(.filter, id: name, builtIn: builtIn) else { return }
             let shownName = builtIn ? (Filters.shownName(name) ?? name) : name
             switch zone {
             case .mainTrack(let pieceIdx?):
@@ -3045,6 +3058,7 @@ struct TimelineEditor: View {
           }
         } else if payload.hasPrefix("va-transition:") {
           let kind = String(payload.dropFirst("va-transition:".count))
+          guard EditorHostRuntime.shared.requestAssetAccess(.transition, id: kind, builtIn: true) else { return }
           // (above the main track it never falls through to a main cut far away: MacTransitionDropTarget)
           switch MacTransitionDropTarget.resolve(zone: zone, dropTime: dropTime, cut: model.cut) {
           case .overlayJoin(let outIdx, let inIdx):

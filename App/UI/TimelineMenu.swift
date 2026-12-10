@@ -391,81 +391,83 @@ enum TimelineCommand: String, CaseIterable, Hashable, Codable {
     look = nil
   }
 
+  private var isLocked: Bool { EditorHostRuntime.shared.isMenuLocked }
+
   /// True strictly when the key window's editor is in front and handles Quick Finder.
   var canOpenQuickFinder: Bool {
-    guard keyEditorFront, let e = keyActive else { return false }
+    guard !isLocked, keyEditorFront, let e = keyActive else { return false }
     return e.isFront() && e.onQuickFinder != nil
   }
 
   /// True strictly when the key window's desktop editor is in front and can save a draft.
   var canSaveDraft: Bool {
-    guard keyDesktopEditorFront, let e = keyActive else { return false }
+    guard !isLocked, keyDesktopEditorFront, let e = keyActive else { return false }
     return e.isFront() && e.isDesktop() && e.onSaveDraft != nil
   }
 
   /// True strictly when the key window's desktop editor is in front and supports vertical split.
   var canToggleVerticalSplit: Bool {
-    guard keyDesktopEditorFront, let e = keyActive else { return false }
+    guard !isLocked, keyDesktopEditorFront, let e = keyActive else { return false }
     return e.isFront() && e.isDesktop() && e.onToggleVerticalSplit != nil
   }
 
   /// Routes `⌘K` Quick Finder strictly to the key window's front editor (never a background window).
   @discardableResult func openQuickFinder() -> Bool {
-    guard let e = keyActive, e.isFront(), let openQF = e.onQuickFinder else { return false }
+    guard !isLocked, let e = keyActive, e.isFront(), let openQF = e.onQuickFinder else { return false }
     return openQF()
   }
 
   /// Routes `⌘S` Save Project Draft strictly to the key window's front desktop editor.
   @discardableResult func saveDraft() -> Bool {
-    guard let e = keyActive, e.isFront(), e.isDesktop(), let save = e.onSaveDraft else { return false }
+    guard !isLocked, let e = keyActive, e.isFront(), e.isDesktop(), let save = e.onSaveDraft else { return false }
     return save()
   }
 
   /// Routes `⌥⌘2` Vertical 50/50 Split strictly to the key window's front desktop editor.
   @discardableResult func toggleVerticalSplit() -> Bool {
-    guard let e = keyActive, e.isFront(), e.isDesktop(), let toggle = e.onToggleVerticalSplit else { return false }
+    guard !isLocked, let e = keyActive, e.isFront(), e.isDesktop(), let toggle = e.onToggleVerticalSplit else { return false }
     return toggle()
   }
 
   var canToggleDesktopView: Bool {
-    guard keyDesktopEditorFront, let e = keyActive else { return false }
+    guard !isLocked, keyDesktopEditorFront, let e = keyActive else { return false }
     return e.isFront() && e.isDesktop()
   }
 
   @discardableResult func toggleBrowser() -> Bool {
-    guard let e = keyActive, e.isFront(), e.isDesktop(), let fn = e.onToggleBrowser else { return false }
+    guard !isLocked, let e = keyActive, e.isFront(), e.isDesktop(), let fn = e.onToggleBrowser else { return false }
     return fn()
   }
 
   @discardableResult func toggleInspector() -> Bool {
-    guard let e = keyActive, e.isFront(), e.isDesktop(), let fn = e.onToggleInspector else { return false }
+    guard !isLocked, let e = keyActive, e.isFront(), e.isDesktop(), let fn = e.onToggleInspector else { return false }
     return fn()
   }
 
   @discardableResult func toggleSafeZones() -> Bool {
-    guard let e = keyActive, e.isFront(), e.isDesktop(), let fn = e.onToggleSafeZones else { return false }
+    guard !isLocked, let e = keyActive, e.isFront(), e.isDesktop(), let fn = e.onToggleSafeZones else { return false }
     return fn()
   }
 
   @discardableResult func toggleMeters() -> Bool {
-    guard let e = keyActive, e.isFront(), e.isDesktop(), let fn = e.onToggleMeters else { return false }
+    guard !isLocked, let e = keyActive, e.isFront(), e.isDesktop(), let fn = e.onToggleMeters else { return false }
     return fn()
   }
 
   var canImportMedia: Bool {
-    guard keyEditorFront, let e = keyActive else { return false }
+    guard !isLocked, keyEditorFront, let e = keyActive else { return false }
     return e.isFront() && e.onImportMedia != nil
   }
 
   @discardableResult func importMedia() -> Bool {
-    guard let e = keyActive, e.isFront(), let fn = e.onImportMedia else { return false }
+    guard !isLocked, let e = keyActive, e.isFront(), let fn = e.onImportMedia else { return false }
     return fn()
   }
 
   /// `command` to the editor in the key window (else the newest open): whether it took it.
   /// Mouse clicks on menu items remain active while typing; keyboard shortcuts are gated by `liveShortcut(_:)`.
   @discardableResult func run(_ command: TimelineCommand) -> Bool {
-    guard !MacKeybindsStore.shared.isRecordingShortcut else { return false }
+    guard !isLocked, !MacKeybindsStore.shared.isRecordingShortcut else { return false }
     return active?.handler(command) ?? false
   }
 }
@@ -473,20 +475,21 @@ enum TimelineCommand: String, CaseIterable, Hashable, Codable {
 /// The Mac's File menu desktop items (`MacCommands`): Save Project Draft (⌘S) and Export… (⌘E), enabled only when the key window's editor is frontmost.
 struct FileMenuItems: View {
   let menu: TimelineMenu
+  var locked: Bool = false
 
   var body: some View {
     let recording = MacKeybindsStore.shared.isRecordingShortcut
-    let canSave = !recording && menu.canSaveDraft
+    let canSave = !locked && !recording && menu.canSaveDraft
     Button("Save Project Draft") {
-      guard !recording else { return }
+      guard !locked, !recording else { return }
       _ = menu.saveDraft()
     }
       .keyboardShortcut(canSave ? KeyboardShortcut("s", modifiers: .command) : nil)
       .disabled(!canSave)
     ForEach(TimelineCommand.fileMenu, id: \.self) { c in
       Button(c.title) { menu.run(c) }
-        .keyboardShortcut(menu.liveShortcut(c))
-        .disabled(!menu.open || menu.covered)
+        .keyboardShortcut(locked ? nil : menu.liveShortcut(c))
+        .disabled(locked || !menu.open || menu.covered)
     }
   }
 }
@@ -495,12 +498,13 @@ struct FileMenuItems: View {
 /// with customizable live shortcuts synced from `MacKeybindsStore`.
 struct TimelineMenuItems: View {
   let menu: TimelineMenu
+  var locked: Bool = false
 
-  private var disabled: Bool { !menu.open || menu.covered }
+  private var disabled: Bool { locked || !menu.open || menu.covered }
 
   @ViewBuilder private func cmdButton(_ c: TimelineCommand) -> some View {
     Button(c.title) { menu.run(c) }
-    .keyboardShortcut(menu.liveShortcut(c))
+    .keyboardShortcut(locked ? nil : menu.liveShortcut(c))
     .disabled(disabled)
   }
 
@@ -617,42 +621,52 @@ struct TimelineMenuItems: View {
 }
 
 struct EditMenuItems: View {
+  var locked: Bool = false
   var body: some View {
     Button("Undo") { EditMenu.undo(redo: false) }
-      .keyboardShortcut(safeEditMenuShortcut(.undo))
+      .keyboardShortcut(locked ? nil : safeEditMenuShortcut(.undo))
+      .disabled(locked)
     Button("Redo") { EditMenu.undo(redo: true) }
-      .keyboardShortcut(safeEditMenuShortcut(.redo))
+      .keyboardShortcut(locked ? nil : safeEditMenuShortcut(.redo))
+      .disabled(locked)
   }
 }
 
 struct PasteboardMenuItems: View {
+  var locked: Bool = false
   var body: some View {
     let recording = MacKeybindsStore.shared.isRecordingShortcut
     Button("Cut") { EditMenu.send(#selector(UIResponderStandardEditActions.cut(_:)), or: .cut) }
-      .keyboardShortcut(safeEditMenuShortcut(.cut))
+      .keyboardShortcut(locked ? nil : safeEditMenuShortcut(.cut))
+      .disabled(locked)
     Button("Copy") { EditMenu.send(#selector(UIResponderStandardEditActions.copy(_:)), or: .copy) }
-      .keyboardShortcut(safeEditMenuShortcut(.copy))
+      .keyboardShortcut(locked ? nil : safeEditMenuShortcut(.copy))
+      .disabled(locked)
     Button("Paste") { EditMenu.send(#selector(UIResponderStandardEditActions.paste(_:)), or: .paste) }
-      .keyboardShortcut(safeEditMenuShortcut(.paste))
+      .keyboardShortcut(locked ? nil : safeEditMenuShortcut(.paste))
+      .disabled(locked)
     Button("Paste and Match Style") { EditMenu.send(#selector(UIResponderStandardEditActions.pasteAndMatchStyle(_:))) }
-      .keyboardShortcut(recording ? nil : KeyboardShortcut("v", modifiers: [.command, .option, .shift]))
+      .keyboardShortcut((locked || recording) ? nil : KeyboardShortcut("v", modifiers: [.command, .option, .shift]))
+      .disabled(locked)
     Button("Delete") { EditMenu.send(#selector(UIResponderStandardEditActions.delete(_:)), or: .deleteSelection) }
+      .disabled(locked)
     // (the desktop timeline's Select All, with nothing being typed)
     Button("Select All") { EditMenu.send(#selector(UIResponderStandardEditActions.selectAll(_:)), or: TimelineCommand.selectAll) }
-      .keyboardShortcut(safeEditMenuShortcut(.selectAll))
+      .keyboardShortcut(locked ? nil : safeEditMenuShortcut(.selectAll))
+      .disabled(locked)
   }
 }
 
 @MainActor enum EditMenu {
   /// `action` to what has the keyboard; with words being typed nowhere, `timeline` to the open editor first.
   static func send(_ action: Selector, or timeline: TimelineCommand? = nil) {
-    if let timeline, !TypingKeys.typing, TimelineMenu.shared.run(timeline) { return }
+    if !EditorHostRuntime.shared.isMenuLocked, let timeline, !TypingKeys.typing, TimelineMenu.shared.run(timeline) { return }
     UIApplication.shared.sendAction(action, to: nil, from: nil, for: nil)
   }
 
   /// Undo (or redo) in what has the keyboard (a text field's own typing), else the open editor's, else the window's.
   static func undo(redo: Bool) {
-    if !TypingKeys.typing, TimelineMenu.shared.run(redo ? .redo : .undo) { return }
+    if !EditorHostRuntime.shared.isMenuLocked, !TypingKeys.typing, TimelineMenu.shared.run(redo ? .redo : .undo) { return }
     // the system's own undo: and redo:, which a text field or view answers as it does to the system's Edit menu (closing
     // the typing it's grouping first); failing that, the undo manager of what has the keyboard, or of the app's window
     if UIApplication.shared.sendAction(Selector((redo ? "redo:" : "undo:")), to: nil, from: nil, for: nil) { return }

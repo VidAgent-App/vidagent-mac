@@ -253,13 +253,16 @@ final class LocalConnector {
     }
     for clientID in activeClients {
       guard let clientToken = tokensByClient[clientID], !clientToken.isEmpty else { continue }
-      let info: [String: Any] = [
+      var info: [String: Any] = [
         "port": port,
         "token": clientToken,
         "project": project,
         "pid": Int(getpid()),
         "client": clientID,
       ]
+      if let scope = EditorHostRuntime.shared.localAIScopeID(), !scope.isEmpty {
+        info["account"] = scope
+      }
       guard let data = try? JSONSerialization.data(withJSONObject: info) else { continue }
       Self.writePrivately(data, to: Self.infoURL(clientID: clientID))
     }

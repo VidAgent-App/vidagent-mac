@@ -26,7 +26,8 @@ final class LocalTimelineBridge {
     let valid: [LocalTimelineBridge] = editorRegistry.compactMap { box in
       guard let b = box.value,
             let m = b.model, !m.closed,
-            b.desktop != nil else { return nil }
+            b.desktop != nil,
+            EditorHostRuntime.shared.isProjectAccessibleForLocalAI(at: m.store.dir) else { return nil }
       return b
     }
     // Prefer the editor currently focused/frontmost in `TimelineMenu` over attachment order.
@@ -1155,15 +1156,16 @@ final class LocalTimelineBridge {
   /// Merges the direct Mac tools and the on-device sensory tools with strict name deduplication so every tool
   /// appears once.
   func mergedToolDefinitions() async -> [[String: Any]] {
+    let hostTools = await EditorHostRuntime.shared.extraLocalAIToolDefinitions()
     if model == nil {
       return Self.mergeToolLists(
         local: Self.workspaceToolDefinitions + [Self.jobStatusToolDefinition],
-        onDeviceFallbacks: []
+        onDeviceFallbacks: hostTools
       )
     }
     return Self.mergeToolLists(
       local: Self.toolDefinitions,
-      onDeviceFallbacks: Self.onDeviceToolFallbackDefinitions
+      onDeviceFallbacks: Self.onDeviceToolFallbackDefinitions + hostTools
     )
   }
 
@@ -1479,6 +1481,9 @@ final class LocalTimelineBridge {
           return await toolRunOnDevice(name: name, args: args, model: model)
         }
         return Self.openProjectOnlyOutcome(name: name, project: reqProj)
+      }
+      if let hostResult = await EditorHostRuntime.shared.callExtraLocalAITool(name: name, arguments: args, model: model) {
+        return ToolOutcome(ok: hostResult.ok, text: hostResult.text, stepSummary: Self.completedLabel(for: name, imageCount: 0))
       }
       return ToolOutcome(ok: false, text: "VidAgent has no tool named `\(name)`.", stepSummary: "Unknown tool: \(name)")
     }

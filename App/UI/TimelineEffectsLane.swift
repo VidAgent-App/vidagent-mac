@@ -157,6 +157,7 @@ extension TimelineEditorModel {
   /// takes it off. In Replace effect, the selected block becomes the pick, at its times. Each is one undo step; the
   /// block plays once its effect can be drawn.
   func pickEffect(_ t: CreatorEffects.Template?) {
+    if let t, !EditorHostRuntime.shared.requestAssetAccess(.effect, id: t.id, builtIn: true) { return }
     pause()
     if blockPanel == .replaceEffect {
       guard let t, let i = selectedEffectIndex else { return }

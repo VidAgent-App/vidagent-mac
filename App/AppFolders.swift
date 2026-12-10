@@ -8,8 +8,11 @@ enum AppFolders {
   nonisolated static let name = Bundle.main.bundleIdentifier ?? "com.vidagent.open"
 
   /// Files to keep: downloaded models, the person's own fonts and looks, Edit Pilot's chats.
-  nonisolated static let support: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    .appendingPathComponent(name, isDirectory: true)
+  nonisolated static var support: URL {
+    if let override = EditorHostRuntime.config.supportDirectoryOverride { return override }
+    return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent(name, isDirectory: true)
+  }
 
   /// Files the app can make again.
   nonisolated static let caches: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

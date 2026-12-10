@@ -203,14 +203,14 @@ struct RenderHostView: View {
   var body: some View {
     Color.clear.frame(width: 2, height: 2).background(Finder()).ignoresSafeArea()
       .onAppear {
-        RenderHost.registerMainWindowOpener { openWindow(id: VidAgentApp.mainWindow) }
+        RenderHost.registerMainWindowOpener { openWindow(id: EditorHostRuntime.mainWindowID) }
       }
       .task {
-        RenderHost.registerMainWindowOpener { openWindow(id: VidAgentApp.mainWindow) }
+        RenderHost.registerMainWindowOpener { openWindow(id: EditorHostRuntime.mainWindowID) }
         // macOS can bring this window back by itself after a relaunch, without the app's own window: open that too
         do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
         let others = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.filter { $0.title != RenderHost.title }
-        if others.isEmpty { openWindow(id: VidAgentApp.mainWindow) }
+        if others.isEmpty { openWindow(id: EditorHostRuntime.mainWindowID) }
       }
   }
   private struct Finder: UIViewRepresentable {

@@ -17,14 +17,21 @@ struct RootView: View {
     main
       .task { if !Self.uiPreview, FontDownloads.catalog != nil { FontDownloads.shared.start() } }   // the catalogue's fonts, quietly, picked up again each launch
       .macControls()
-      .overlay { UpdateCover() }
+      .overlay {
+        ZStack {
+          if let hostOverlay = EditorHostRuntime.shared.rootOverlay(library: library) {
+            hostOverlay
+          }
+          UpdateCover()
+        }
+      }
       .onAppear(perform: shapeMacWindow)
   }
 
   /// Mac: the window opens wide (sidebar and video side by side) the first time (macOS remembers it after that), can
   /// be resized down to MacLayout.minimumWindow, and has a plain title bar with no title text.
   private func shapeMacWindow() {
-    RenderHost.registerMainWindowOpener { openWindow(id: VidAgentApp.mainWindow) }
+    RenderHost.registerMainWindowOpener { openWindow(id: EditorHostRuntime.mainWindowID) }
     Task { @MainActor in                                       // the render window (RenderHost), unless it came back with the app
       try? await Task.sleep(for: .milliseconds(1200))
       RenderHost.openIfNeeded { openWindow(id: RenderHost.id) }
@@ -126,8 +133,10 @@ struct RootView: View {
     .onChange(of: Exporter.shared.versions) { _, _ in library.refresh() }
     .onAppear {
       Appearance.apply()
-      LocalConnection.shared.startIfEnabled()
-      LocalConnector.shared.startLibraryBridgeIfNeeded()
+      if !EditorHostRuntime.shared.isMenuLocked {
+        LocalConnection.shared.startIfEnabled()
+        LocalConnector.shared.startLibraryBridgeIfNeeded()
+      }
       library.refresh()
     }
     .background(VA.bg.ignoresSafeArea())
@@ -155,6 +164,7 @@ struct RootView: View {
     WorkActivity.shared.working = { Exporter.shared.progress != nil || Exporter.shared.hasCutoutWaitProjects }
     WorkActivity.shared.start()
     let store = library.current
+    #if DEBUG
     let args = ProcessInfo.processInfo.arguments
     if let i = args.firstIndex(of: "-quality"), i + 1 < args.count, ProjectStore.Quality(rawValue: args[i + 1]) != nil {   // test: render quality
       store.settings.quality = args[i + 1]; store.settings.qualityPicked = true; store.settings.qualityAutoMatched = nil; store.saveMeta()
@@ -168,16 +178,15 @@ struct RootView: View {
       store.settings.exportHDR = args[i + 1] == "on" ? true : (args[i + 1] == "off" ? false : nil)
       store.saveMeta()
     }
+    #endif
     Exporter.shared.loadVersions(store)
     // Opening the app starts no render: only a save, an AI's edit, or a fresh UI-test fixture does.
     #if DEBUG
     if ProjectLibrary.uiTestLibraryID != nil, store.hasEdit, Exporter.shared.versions.isEmpty {
       Task { await Exporter.shared.renderLatest(store) }
     }
-    #endif
     if args.contains("-project") { library.atHome = false }   // test runs open the video
     if args.contains("-newVideo") { library.newProject(); library.atHome = false }
-    #if DEBUG
     if ProjectLibrary.uiTestLibraryID != nil, args.contains("-uiTestSeedMedia") {
       let original = ProjectLibrary.root.appendingPathComponent("test-original.png")
       if !FileManager.default.fileExists(atPath: original.path) {
