@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-tests:
+    name: VideoAgentCore tests
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Swift tests
+        working-directory: Packages/VideoAgentCore
+        run: swift test
+
+  mac-build:
+    name: Mac Catalyst build
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate --quiet
+      - name: Build VidAgent Open (Debug)
+        run: |
+          xcodebuild \
+            -project VidAgent.xcodeproj \
+            -scheme VidAgent \
+            -configuration Debug \
+            -destination 'platform=macOS,variant=Mac Catalyst' \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            build

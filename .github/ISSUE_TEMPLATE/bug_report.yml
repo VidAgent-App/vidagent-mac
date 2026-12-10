@@ -1,0 +1,45 @@
+name: Bug report
+description: Report a crash, rendering mismatch, or unexpected behavior in VidAgent Open.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug in **VidAgent Open** (macOS).
+        For the commercial VidAgent iPhone/iPad/cloud app, please use [vidagent.app/support](https://vidagent.app/support).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a project with ...
+        2. Click / press ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: VidAgent Open version or commit
+      placeholder: "e.g. 0.1.0 (build 1) or git commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac model
+      placeholder: "e.g. macOS 26.2 on MacBook Pro M4"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, logs, or sample edit.json
+      description: Optional screenshots, screen recordings, or Console logs (`subsystem == "com.vidagent.open"`).

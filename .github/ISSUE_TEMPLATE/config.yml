@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & Ideas (Discussions)
+    url: https://github.com/VidAgent-App/vidagent-mac/discussions
+    about: Ask questions, share tips, or discuss ideas with the community.
+  - name: Commercial VidAgent (iPhone, iPad, Library, Cloud)
+    url: https://vidagent.app/support
+    about: Support for the commercial VidAgent apps, subscriptions, or cloud sync.

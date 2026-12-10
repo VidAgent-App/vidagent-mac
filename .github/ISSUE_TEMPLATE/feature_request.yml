@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest an improvement to the VidAgent Open Mac editor.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Scope note:** VidAgent Open is the standalone Mac editor (no account, no cloud backend, no iPhone/iPad UI, and no proprietary asset packs).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the editing workflow or pain point.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should it work in the Mac editor, CLI tools, or local MCP server?
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Interested in implementing this?
+      options:
+        - label: I would be interested in opening a pull request for this.
