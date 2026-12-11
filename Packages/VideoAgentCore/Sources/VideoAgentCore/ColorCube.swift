@@ -212,18 +212,32 @@ public struct Curve: Sendable {
   /// the curve stays one y for each x.
   static func spline(_ x: [Double], _ y: [Double]) -> [Double] {
     let n = x.count, perPart = 128
-    let tx = (0..<n).map { i in (x[min(n - 1, i + 1)] - x[max(0, i - 1)]) / 2 }
-    let ty = (0..<n).map { i in (y[min(n - 1, i + 1)] - y[max(0, i - 1)]) / 2 }
+    let tx: [Double] = (0..<n).map { i in
+      let next = x[min(n - 1, i + 1)]
+      let prev = x[max(0, i - 1)]
+      return (next - prev) / 2
+    }
+    let ty: [Double] = (0..<n).map { i in
+      let next = y[min(n - 1, i + 1)]
+      let prev = y[max(0, i - 1)]
+      return (next - prev) / 2
+    }
     var px = [x[0]], py = [y[0]]
     for i in 0..<n - 1 {
       let w = x[i + 1] - x[i]
       guard w > 0 else { px.append(x[i + 1]); py.append(y[i + 1]); continue }
       let s0 = tx[i] > 3 * w ? 3 * w / tx[i] : 1, s1 = tx[i + 1] > 3 * w ? 3 * w / tx[i + 1] : 1
+      let x0 = x[i], x1 = x[i + 1], tx0 = tx[i] * s0, tx1 = tx[i + 1] * s1
+      let y0 = y[i], y1 = y[i + 1], ty0 = ty[i] * s0, ty1 = ty[i + 1] * s1
       for k in 1...perPart {
         let t = Double(k) / Double(perPart), t2 = t * t, t3 = t2 * t
         let h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2
-        px.append(h00 * x[i] + h10 * tx[i] * s0 + h01 * x[i + 1] + h11 * tx[i + 1] * s1)
-        py.append(h00 * y[i] + h10 * ty[i] * s0 + h01 * y[i + 1] + h11 * ty[i + 1] * s1)
+        let p0x = h00 * x0 + h10 * tx0
+        let p1x = h01 * x1 + h11 * tx1
+        px.append(p0x + p1x)
+        let p0y = h00 * y0 + h10 * ty0
+        let p1y = h01 * y1 + h11 * ty1
+        py.append(p0y + p1y)
       }
     }
     let lo = x[0], span = x[n - 1] - x[0]
