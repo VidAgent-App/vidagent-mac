@@ -48,9 +48,13 @@ public enum Moments {
     if (boxes.results?.count ?? 0) >= 2 {
       let txt = VNRecognizeTextRequest(); txt.recognitionLevel = .accurate; txt.usesLanguageCorrection = true
       try? handler.perform([txt])
-      words = (txt.results ?? []).filter { $0.confidence > 0.5 }.compactMap { $0.topCandidates(1).first?.string }
-        .flatMap { $0.split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "%" }).map(String.init) }
-        .filter { $0.count > 2 || $0.contains(where: \.isNumber) }
+      let lines: [String] = (txt.results ?? [])
+        .filter { $0.confidence > 0.5 }
+        .compactMap { $0.topCandidates(1).first?.string }
+      let tokens: [String] = lines.flatMap { line in
+        line.split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "%" }).map(String.init)
+      }
+      words = tokens.filter { $0.count > 2 || $0.contains(where: \.isNumber) }
     }
     return Sample(t: t, labels: Array(labels), words: words, faces: face.results?.count ?? 0, sharp: Frames.sharpness(img))
   }

@@ -1663,15 +1663,20 @@ public enum MotionFields {
     for dy in -r...r { for dx in -r...r { space[(dy + r) * side + dx + r] = exp(-Float(dx * dx + dy * dy) / (2 * s2)) } }
     // (the grey weight from a table: 256 steps of the difference)
     let range: Float = 1 / (2 * 0.06 * 0.06)
-    let alike = (0..<256).map { exp(-Float($0) * Float($0) / 255 / 255 * range) }
+    let alike: [Float] = (0..<256).map { i in
+      let d = Float(i) / 255
+      return exp(-d * d * range)
+    }
     var outA = a, outB = b
     a.withUnsafeBufferPointer { A in b.withUnsafeBufferPointer { B in g.pixels.withUnsafeBufferPointer { G in
       space.withUnsafeBufferPointer { S in alike.withUnsafeBufferPointer { L in
         outA.withUnsafeMutableBufferPointer { OA in outB.withUnsafeMutableBufferPointer { OB in
           for y in 0..<h { for x in 0..<w {
             let i = y * w + x
-            let ka = min(1, max(0, ((A[i].x * A[i].x + A[i].y * A[i].y).squareRoot() - 2) / 4))
-            let kb = min(1, max(0, ((B[i].x * B[i].x + B[i].y * B[i].y).squareRoot() - 2) / 4))
+            let ax = A[i].x, ay = A[i].y
+            let ka = min(Float(1), max(Float(0), ((ax * ax + ay * ay).squareRoot() - 2) / 4))
+            let bx = B[i].x, by = B[i].y
+            let kb = min(Float(1), max(Float(0), ((bx * bx + by * by).squareRoot() - 2) / 4))
             guard ka > 0 || kb > 0 else { continue }
             let gi = G[i]
             var sa = SIMD2<Float>(0, 0), sb = SIMD2<Float>(0, 0), total: Float = 0
@@ -1679,7 +1684,9 @@ public enum MotionFields {
               let row = (y + dy) * w, srow = (dy + r) * side + r
               for dx in max(-r, -x)...min(r, w - 1 - x) {
                 let j = row + x + dx
-                let wt = S[srow + dx] * L[min(255, Int(abs(G[j] - gi) * 255))]
+                let diff = abs(G[j] - gi)
+                let bin = min(255, Int(diff * 255))
+                let wt = S[srow + dx] * L[bin]
                 sa += A[j] * wt; sb += B[j] * wt; total += wt
               }
             }
