@@ -63,8 +63,10 @@ import AVFoundation
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
     let source = folder.appendingPathComponent("speech.wav")
-    let input: [Float] = (0..<48_000).map { i in
-      Float(sin(Double(i) * 0.02487094)) * 0.15 + Float((i * 137 % 997) - 498) / 20_000
+    let input: [Float] = (0..<48_000).map { i -> Float in
+      let tone = Float(sin(Double(i) * 0.02487094)) * 0.15
+      let noise = Float((i * 137 % 997) - 498) / 20_000.0
+      return tone + noise
     }
     try AudioDecoder.writeWAV(.init(sampleRate: 48_000, samples: input), to: source)
     let sourceBytes = try Data(contentsOf: source)

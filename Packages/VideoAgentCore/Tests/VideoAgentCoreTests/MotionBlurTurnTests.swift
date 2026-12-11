@@ -67,10 +67,14 @@ final class MotionBlurTurnTests: XCTestCase {
       var made = MotionBlurs.applied(sharpImage, MB(blur: 100), field: field, rate: rate)
       if accumulate, rate > 1 {
         let reach = Int(rate.rounded(.up))
-        let frames = (-reach...reach).map { k in
-          (image: MotionBlurTests.picture(frame(Double(k), scene), k: Self.k),
-           field: Optional(MotionFields.field(previous: frame(Double(k - 1), scene), current: frame(Double(k), scene), next: frame(Double(k + 1), scene))),
-           offset: Double(k))
+        let frames = (-reach...reach).map { k -> (image: CIImage, field: MotionField?, offset: Double) in
+          let dk = Double(k)
+          let prev = frame(Double(k - 1), scene)
+          let curr = frame(dk, scene)
+          let next = frame(Double(k + 1), scene)
+          let img = MotionBlurTests.picture(curr, k: Self.k)
+          let fld = MotionFields.field(previous: prev, current: curr, next: next)
+          return (image: img, field: fld, offset: dk)
         }
         made = try XCTUnwrap(MotionBlurs.accumulated(frames, MB(blur: 100), passed: rate))
       }
@@ -231,10 +235,14 @@ final class MotionBlurTurnTests: XCTestCase {
     let name = "pole", scene = Self.pole
     for rate in [5.0, 10] {
       let reach = Int(rate.rounded(.up))
-      let frames = (-reach...reach).map { k in
-        (image: MotionBlurTests.picture(frame(Double(k), scene), k: Self.k),
-         field: Optional(MotionFields.field(previous: frame(Double(k - 1), scene), current: frame(Double(k), scene), next: frame(Double(k + 1), scene))),
-         offset: Double(k))
+      let frames = (-reach...reach).map { k -> (image: CIImage, field: MotionField?, offset: Double) in
+        let dk = Double(k)
+        let prev = frame(Double(k - 1), scene)
+        let curr = frame(dk, scene)
+        let next = frame(Double(k + 1), scene)
+        let img = MotionBlurTests.picture(curr, k: Self.k)
+        let fld = MotionFields.field(previous: prev, current: curr, next: next)
+        return (image: img, field: fld, offset: dk)
       }
       let made = try XCTUnwrap(MotionBlurs.accumulated(frames, MB(blur: 100), passed: rate))
       let out = MotionBlurTests.values(made).px, real = truth(rate / 2, scene)

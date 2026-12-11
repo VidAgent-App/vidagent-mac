@@ -8,6 +8,7 @@ import Foundation
 import AVFoundation
 import CoreImage
 import ImageIO
+import VideoToolbox
 @testable import VideoAgentCore
 
 @Suite struct ExportSettingsModelTests {
@@ -302,7 +303,8 @@ import ImageIO
         var shown: [Int] = [], want: [Int] = []
         for f in 0..<Int((1.4 * Double(out)).rounded()) {
           shown.append(Source.number(try await gen.image(at: CMTime(value: CMTimeValue(f), timescale: CMTimeScale(out))).image))
-          want.append(Int(((Double(f) + 0.5) * Double(src) / Double(out) + 1e-9).rounded(.down)))
+          let cadencePos = (Double(f) + 0.5) * Double(src) / Double(out) + 1e-9
+          want.append(Int(cadencePos.rounded(.down)))
           if out == 30 {
             let old: Double = (Double(f) / 30 + 0.5 / 30) * Double(src) + 1e-9      // the rule before: t plus half a 30th
             #expect(want.last == Int(old.rounded(.down)), "30's rule changed")
@@ -436,7 +438,8 @@ import ImageIO
       let frames = try await render(fps)
       var worst = 0.0, at = 0
       for (f, img) in frames.enumerated() {
-        let shown = Int(((Double(f) + 0.5) * 30 / Double(fps) + 1e-9).rounded(.down))
+        let blurPos = (Double(f) + 0.5) * 30.0 / Double(fps) + 1e-9
+        let shown = Int(blurPos.rounded(.down))
         guard shown < reference.count else { continue }
         let d = zip(row(img), reference[shown]).map { abs($0 - $1) }.max() ?? 0
         if d > worst { worst = d; at = f }

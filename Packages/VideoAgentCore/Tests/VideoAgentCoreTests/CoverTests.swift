@@ -76,8 +76,14 @@ import ImageIO
     func at(_ x: Int, _ y: Int) -> (r: UInt8, g: UInt8, b: UInt8) { px[(y * 360 + x)] }
     #expect(at(10, 10).r > 200 && at(10, 10).g < 40, "the frame fills it")
     // the label's white is round the words, in the middle of the top half
-    let label = (150...210).flatMap { x in (140...180).map { at(x, $0) } }.filter { $0.r > 220 && $0.g > 220 && $0.b > 220 }
-    #expect(label.count > 100, "the text's label is drawn where it was put")
+    var labelCount = 0
+    for x in 150...210 {
+      for y in 140...180 {
+        let p = at(x, y)
+        if p.r > 220 && p.g > 220 && p.b > 220 { labelCount += 1 }
+      }
+    }
+    #expect(labelCount > 100, "the text's label is drawn where it was put")
     // the photo, 180 × 90 turned upright: 90 wide and 180 tall around (180, 480)
     #expect(at(180, 420).b > 200 && at(180, 420).r < 40, "the photo is turned (taller than wide)")
     #expect(at(110, 480).r > 200, "and not as wide as before it turned")
@@ -298,14 +304,28 @@ import ImageIO
     var inks: [(Int, Int)] = []
     for x in 0..<w where isWhite(mid * w + x) { if let last = inks.last, x <= last.1 + 2 { inks[inks.count - 1].1 = x } else { inks.append((x, x)) } }
     // (where the first blue tile starts, a red one just before it: the pixel between them may be a mix of the two)
-    let split = try #require((3..<w).first { x in a[y * w + x] > 250 && px[y * w + x].b > 200 && px[y * w + x].r < 60 && (1...3).contains { px[y * w + x - $0].r > 200 && px[y * w + x - $0].b < 60 } })
+    let splitCandidate: Int? = (3..<w).first { x in
+      let idx = y * w + x
+      guard a[idx] > 250 && px[idx].b > 200 && px[idx].r < 60 else { return false }
+      for d in 1...3 {
+        let prev = px[idx - d]
+        if prev.r > 200 && prev.b < 60 { return true }
+      }
+      return false
+    }
+    let split = try #require(splitCandidate)
     #expect(inks.count >= 3 && split > inks[0].1 && split < inks[1].0, "the tiles meet between the first two letters (ink \(inks.prefix(3)), red turns blue at \(split))")
   }
 
   /// Boxes behind each letter set unevenly (`boxJitter`): each letter's share is fixed by its place, so the
   /// boxes' tops differ where without it they line up.
   @Test func boxesSetUnevenlyByTheirPlace() throws {
-    let firstFour = (0..<4).map { Cover.Look.jitter($0) }.map { [($0.move * 1000).rounded() / 1000, ($0.grow * 1000).rounded() / 1000] }
+    let firstFour: [[Double]] = (0..<4).map { idx in
+      let j = Cover.Look.jitter(idx)
+      let move = (j.move * 1000.0).rounded() / 1000.0
+      let grow = (j.grow * 1000.0).rounded() / 1000.0
+      return [move, grow]
+    }
     #expect(firstFour == [[-0.916, -0.259], [-0.063, 0.378], [0.934, -0.908], [0.905, 0.185]])
     #expect(Cover.Look(boxJitter: 9).bounded.boxJitter == 0.3)
     var l = Cover.Layer(kind: .text, size: 0.25, text: "HHHH")

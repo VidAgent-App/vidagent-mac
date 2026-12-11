@@ -191,6 +191,9 @@ private func count(_ img: CGImage, _ rgb: (Int, Int, Int), in rect: CGRect? = ni
   let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
   ctx.draw(r.image, in: CGRect(x: 0, y: 0, width: w, height: h))
-  let edge = (0..<h).map { px[($0 * w + w - 1) * 4 + 3] }.max() ?? 0
+  let edge = (0..<h).map { y -> UInt8 in
+    let idx = (y * w + w - 1) * 4 + 3
+    return px[idx]
+  }.max() ?? 0
   #expect(edge < 20, "the slanted letters reach the picture's edge")
 }

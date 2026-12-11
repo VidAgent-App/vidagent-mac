@@ -379,7 +379,9 @@ import CoreGraphics
     #expect(blocks[0]["top"] as? Double == (1180.0 * 1080 / 1920 * 10).rounded() / 10 && blocks[0]["size"] as? Double == 96)
     #expect((blocks[1]["box"] as? [String: Any])?["h"] as? Double == 337.5)
     // one left without a place gets the runtime's own (1460 on 1920 high) written in at the new frame's share
-    #expect(blocks[2]["top"] as? Double == (1460.0 * 1080 / 1920).rounded(), "whole pixels: \(String(describing: blocks[2]["top"]))")
+    let top2 = blocks[2]["top"] as? Double
+    let expectedTop2 = (1460.0 * 1080.0 / 1920.0).rounded()
+    #expect(top2 == expectedTop2, "whole pixels: \(String(describing: blocks[2]["top"]))")
     // the freeze: still filling the frame (its scale grown by the most either side grew), the same point in the middle
     let cam = (out["freezes"] as! [[String: Any]])[0]["cameraTo"] as! [String: Any]
     let k = cam["scale"] as! Double

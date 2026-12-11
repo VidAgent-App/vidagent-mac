@@ -92,7 +92,8 @@ import CoreImage
     q.stabilize = 2
     q.motion = [0, 0.1] + Array(repeating: 0, count: 40)
     // still, then turned 2° clockwise for one frame
-    q.spin = [0, 0.1] + (0..<20).map { $0 == 10 ? 2 * .pi / 180 : 0 }
+    let spinSamples: [Double] = (0..<20).map { $0 == 10 ? 2.0 * .pi / 180.0 : 0.0 }
+    q.spin = [0.0, 0.1] + spinSamples
     let jolt = q.steadying(at: 1.0, aspect: 9.0 / 16), still = q.steadying(at: 0.2, aspect: 9.0 / 16)
     #expect(jolt.angle < -0.005, "turned back anticlockwise: \(jolt.angle)")
     #expect(abs(still.angle) < abs(jolt.angle) / 2, "the steady path eases around it, far less away from it: \(still.angle)")

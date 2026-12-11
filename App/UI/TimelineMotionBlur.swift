@@ -319,7 +319,11 @@ struct SmearProbe: View {
                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return [] }
     ctx.interpolationQuality = .medium
     ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
-    return (0..<(w * h)).map { (Double(px[$0 * 4]) + Double(px[$0 * 4 + 1]) + Double(px[$0 * 4 + 2])) / 3 }
+    return (0..<(w * h)).map { i -> Double in
+      let o = i * 4
+      let sum = Double(px[o]) + Double(px[o + 1]) + Double(px[o + 2])
+      return sum / 3.0
+    }
   }
   static func difference(_ a: CGImage, _ b: CGImage) -> Int {
     let x = grid(a), y = grid(b)

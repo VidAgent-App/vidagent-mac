@@ -6,9 +6,15 @@ with no account and no telemetry.
 
 ## Download
 
-Signed, Apple-notarized Mac releases are hosted on [vidagent.app/open/download](https://vidagent.app/open/download)
-(and attached to [GitHub Releases](https://github.com/VidAgent-App/vidagent-mac/releases)). VidAgent Open sits
-cleanly alongside the commercial VidAgent app using its own app name and folders.
+- **VidAgent Open for Mac (free, open source):** Signed, Apple-notarized releases are hosted at
+  [vidagent.app/open/download](https://vidagent.app/open/download) (and on
+  [GitHub Releases](https://github.com/VidAgent-App/vidagent-mac/releases)). VidAgent Open sits cleanly alongside the
+  full VidAgent app using its own app name and folders.
+- **VidAgent for Mac, iPhone & iPad (official full edition):** Download the Mac edition at
+  [vidagent.app/download](https://vidagent.app/download) and the iPhone & iPad app on the
+  [App Store](https://apps.apple.com/us/app/vidagent-ai-video-editor/id6826945616). The official edition adds the
+  3,000+ creative library (transitions, effects, looks, motion graphics, caption styles and templates), iPhone and iPad
+  editing, cross-device cloud sync, and optional hosted AI.
 
 ## What it does
 
@@ -30,11 +36,10 @@ cleanly alongside the commercial VidAgent app using its own app name and folders
 - **Projects.** A library with folders and a 30-day Trash, your own templates, and `.vaproj` archives for moving a
   project between Macs.
 - **AI editing, on your terms.**
-  - *Edit Pilot* (the panel labelled **AI Edit** in the app) runs the Claude, ChatGPT, Gemini or Grok command-line
-    tool installed on your Mac, signed in with your own account, and gives it tools to inspect and edit the open
-    timeline. Every change is one Undo away.
-  - *Use from other apps* adds VidAgent Open as an MCP server to the desktop AI apps you pick.
-  - *Automation Server* is an MCP endpoint on `127.0.0.1`, protected by a token kept in the Keychain. It is off until
+  - **AI Edit** runs the Claude, ChatGPT, Gemini or Grok command-line tool installed on your Mac, signed in with your
+    own account, and gives it tools to inspect and edit the open timeline. Every change is one Undo away.
+  - **Use from other apps** adds VidAgent Open as an MCP server to the desktop AI apps you pick.
+  - **Automation Server** is an MCP endpoint on `127.0.0.1`, protected by a token kept in the Keychain. It is off until
     you turn it on in Settings.
 
 ## What isn't in this repository
@@ -55,13 +60,17 @@ cleanly alongside the commercial VidAgent app using its own app name and folders
 - **Anything that needed an account or cloud backend**: sign-in, cloud rendering and storage, AI image, video and
   voice generation, and publishing.
 
+If you want the 3,000+ asset library, styled motion-graphics captions, iPhone & iPad app, cross-device sync, or hosted
+AI, get the official [VidAgent for Mac](https://vidagent.app/download) or
+[VidAgent on the App Store](https://apps.apple.com/us/app/vidagent-ai-video-editor/id6826945616).
+
 ## Where your files go
 
 | What | Where |
 | --- | --- |
 | Projects (media, the edit, renders) and the Trash | `~/Movies/VidAgent Open` |
 | Exported videos, GIFs, audio and covers | `~/Downloads/VidAgent Open` |
-| Downloaded models, your fonts and looks, Edit Pilot chats | `~/Library/Application Support/com.vidagent.open` |
+| Downloaded models, your fonts and looks, AI Edit chats | `~/Library/Application Support/com.vidagent.open` |
 | Caches (waveforms, thumbnails, preview copies) | `~/Library/Caches/com.vidagent.open` |
 
 ## Network use
@@ -78,7 +87,7 @@ VidAgent Open has no account and sends no analytics or telemetry. It uses the ne
     `https://vidagent.app/smart-matting/…` the first time you use background removal or Smart tracking; every file's
     size and SHA-256 are verified before use.
   - macOS may fetch Apple's own models (speech recognition for a language, photo upscaling) the first time they are used.
-- **The AI tools you connect.** Once you have accepted Edit Pilot's notice, the app looks up which models each
+- **The AI tools you connect.** Once you have accepted AI Edit's notice, the app looks up which models each
   provider offers when the editor opens and when you open the model picker: through the provider's own tool, or the
   provider's API if your shell has its API key set. What a connected tool sends to its provider is between the tool
   and the provider; the app shows what a tool can see (the timeline's layout, transcripts and the frames it looks at)
@@ -125,17 +134,18 @@ edit document to a video) and `va-timeline` (applies timeline operations to an e
 | Path | What it is |
 | --- | --- |
 | `App/` | The SwiftUI app (Mac Catalyst): the library, the timeline editor, the inspector, export, and the tools an AI calls. |
-| `App/LocalAI/` | Edit Pilot, the local connector and the tool definitions. |
+| `App/LocalAI/` | AI Edit, the local connector and the tool definitions. |
 | `LocalAI/` | A native macOS plug-in that runs the AI command-line tools (`VidAgentLocalAI.bundle`) and a small stdio MCP bridge (`vidagent-mcp-bridge`). |
 | `Updater/` | A native macOS plug-in that hosts Sparkle (`VidAgentUpdater.bundle`). |
 | `Shared/` | The protocol the app and the plug-in share. |
 | `Packages/VideoAgentCore/` | The edit document, the timeline's editing rules, clip analysis, and the Core Image / Metal renderer, with their tests. |
 
-## Contributing
+## Contributing & Support
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for building, testing, and the contribution license terms.
+- See [SUPPORT.md](SUPPORT.md) for bug reports and support boundaries.
 
-## License
+## License & Trademarks
 
 VidAgent Open is free software, released under the [GNU General Public License, version 3](LICENSE) (`GPL-3.0-only`).
 
@@ -148,5 +158,5 @@ under the same license.
 Third-party components keep their own licenses; see **Settings › Help › Credits** in the app and the notices under
 `App/Resources/`.
 
-"VidAgent" and the VidAgent icon are trademarks of their owner and are not licensed with the code. If you distribute
-a modified version, give it your own name and icon.
+"VidAgent", "VidAgent Open", and the VidAgent icon are trademarks of their owner and are not licensed with the code;
+see [TRADEMARK.md](TRADEMARK.md).

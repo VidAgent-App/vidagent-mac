@@ -429,7 +429,10 @@ import CoreImage
     }
     // a see-through text over the frame's middle: the patches it doesn't touch are as they were
     let text = try await frame(try Self.doc(["texts": [["lines": ["I"], "size": 40, "top": 70, "from": 0.0, "to": 2.0, "color": "#ffffff", "opacity": 0.5]]]))
-    #expect(zip(text, bare).filter { p, q in zip(p, q).allSatisfy { abs($0 - $1) <= 1 } }.count >= 12, "a see-through text moved patches it isn't on: \(text) for \(bare)")
+    let unchangedCount = zip(text, bare).filter { p, q in
+      zip(p, q).allSatisfy { abs($0 - $1) <= 1 }
+    }.count
+    #expect(unchangedCount >= 12, "a see-through text moved patches it isn't on: \(text) for \(bare)")
     // Blend with a picture that adds nothing (black on Screen and Lighten, white on Multiply and Darken) over the
     // whole frame: every patch as it was, the highlights not cut off and no colour moved
     let all: [String: Any] = ["in": 0.0, "out": 2.0, "from": 0.0, "x": 0.5, "y": 0.5, "size": 1.0]

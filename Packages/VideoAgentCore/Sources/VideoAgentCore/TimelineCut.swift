@@ -5133,7 +5133,10 @@ extension TimelineCut {
       guard var c = v as? [String: Any], let x = num(c["x"]), let y = num(c["y"]), let k = num(c["scale"]), k > 0 else { return v }
       let mid = ((W / 2 - x) / k, (H / 2 - y) / k), k2 = k * grow
       c["scale"] = (k2 * 10_000).rounded() / 10_000
-      c["x"] = ((W2 / 2 - mid.0 * k2) * 10).rounded() / 10; c["y"] = ((H2 / 2 - mid.1 * k2) * 10).rounded() / 10
+      let nx = (W2 / 2 - mid.0 * k2) * 10
+      let ny = (H2 / 2 - mid.1 * k2) * 10
+      c["x"] = nx.rounded() / 10
+      c["y"] = ny.rounded() / 10
       return c
     }
     // the AI's graphics blocks: their place in the frame's pixels keeps its share, their type its size as the
