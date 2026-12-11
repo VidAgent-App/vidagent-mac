@@ -195,7 +195,11 @@ public enum TakeLevel {
 
     var lufs: Double {
       guard steps.count >= 4 else { return -70 }
-      let blocks = (0...(steps.count - 4)).map { (steps[$0] + steps[$0 + 1] + steps[$0 + 2] + steps[$0 + 3]) / 4 }
+      let blocks: [Double] = (0...(steps.count - 4)).map { i in
+        let a = steps[i] + steps[i + 1]
+        let b = steps[i + 2] + steps[i + 3]
+        return (a + b) / 4
+      }
       let loud = { (z: Double) in -0.691 + 10 * log10(max(z, 1e-12)) }
       let abs = blocks.filter { loud($0) > -70 }
       guard !abs.isEmpty else { return -70 }
