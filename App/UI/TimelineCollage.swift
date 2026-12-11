@@ -96,11 +96,16 @@ struct CollageLayouts: View {
       ZStack(alignment: .topLeading) {
         ForEach(l.cells.indices, id: \.self) { k in
           let c = l.cells[k]
+          let cw: CGFloat = max(1, c.width * s.width - 3)
+          let ch: CGFloat = max(1, c.height * s.height - 3)
+          let ox: CGFloat = c.minX * s.width + 1.5
+          let oy: CGFloat = c.minY * s.height + 1.5
+          let label = "\(k + 1)"
           RoundedRectangle(cornerRadius: 6, style: .continuous).fill(EditorPalette.starterSurface)
             .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(VA.gold.opacity(0.42), lineWidth: 1))
-            .overlay(Text("\(k + 1)").font(.caption.weight(.bold)).foregroundStyle(VA.gold))
-            .frame(width: max(1, c.width * s.width - 3), height: max(1, c.height * s.height - 3))
-            .offset(x: c.minX * s.width + 1.5, y: c.minY * s.height + 1.5)
+            .overlay(Text(label).font(.caption.weight(.bold)).foregroundStyle(VA.gold))
+            .frame(width: cw, height: ch)
+            .offset(x: ox, y: oy)
         }
       }
     }

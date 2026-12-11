@@ -530,8 +530,21 @@ struct InvertedProbe: View {
     }
     let x = pixels(a), y = pixels(b)
     var n = 0
-    for i in stride(from: 0, to: x.count, by: 4) where (0..<3).contains(where: { abs(Int(x[i + $0]) - Int(y[i + $0])) > 24 }) {
-      if !inverted || (0..<3).allSatisfy({ abs(Int(x[i + $0]) - (255 - Int(y[i + $0]))) <= 40 }) { n += 1 }
+    for i in stride(from: 0, to: x.count, by: 4) {
+      var differs = false
+      for c in 0..<3 {
+        if abs(Int(x[i + c]) - Int(y[i + c])) > 24 { differs = true; break }
+      }
+      guard differs else { continue }
+      if !inverted {
+        n += 1
+      } else {
+        var allInv = true
+        for c in 0..<3 {
+          if abs(Int(x[i + c]) - (255 - Int(y[i + c]))) > 40 { allInv = false; break }
+        }
+        if allInv { n += 1 }
+      }
     }
     return n
   }

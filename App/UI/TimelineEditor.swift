@@ -646,8 +646,10 @@ struct TimelineEditor: View {
         groundPickForCutout = false; groundPicking = false
       }, cancel: { groundPickForCutout = false; groundPicking = false })
     }
-    .fullScreenCover(isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } })) {
-      ReplacePicker(store: model.store, length: replacing ?? 0, current: model.selectedClipOverlay != nil ? model.clipOverlayPhotoClip : model.selectedPhotoClip,
+    .fullScreenCover(isPresented: Binding<Bool>(get: { replacing != nil }, set: { if !$0 { replacing = nil } })) {
+      let currentClip = model.selectedClipOverlay != nil ? model.clipOverlayPhotoClip : model.selectedPhotoClip
+      let replaceLen = replacing ?? 0
+      ReplacePicker(store: model.store, length: replaceLen, current: currentClip,
                     done: { pick in
                       if model.selectedClipOverlay != nil { Task { await model.replaceClipOverlay(with: pick) } } else { Task { await model.replace(with: pick) } }
                       replacing = nil
@@ -5310,8 +5312,8 @@ private struct CaptionBlock: View, Equatable {
     }
     .padding(.horizontal, 1)
     .accessibilityElement()
-    .accessibilityLabel("Caption, \(line.text), \(String(format: "%.1f", line.length)) seconds" + (animated >= 6 ? ", animated" : ""))
-    .accessibilityValue((line.style ?? "") + (line.keyword.map { ", keyword \(line.words[$0].text)" } ?? ""))   // the word it colours
+    .accessibilityLabel(captionA11yLabel)
+    .accessibilityValue(captionA11yValue)
     .accessibilityAddTraits(selected || picked ? [.isButton, .isSelected] : .isButton)
     .accessibilityIdentifier("timeline.caption.\(index)")
     .accessibilityAction { model.selectedCaption = selected ? nil : line.key }
@@ -5320,6 +5322,17 @@ private struct CaptionBlock: View, Equatable {
       Divider()
       Button("Delete Caption", role: .destructive) { model.deleteCaptions([line.key]) }
     }
+  }
+
+  private var captionA11yLabel: String {
+    let base = "Caption, \(line.text), \(String(format: "%.1f", line.length)) seconds"
+    return animated >= 6 ? base + ", animated" : base
+  }
+
+  private var captionA11yValue: String {
+    let stylePart = line.style ?? ""
+    let keywordPart = line.keyword.map { ", keyword \(line.words[$0].text)" } ?? ""
+    return stylePart + keywordPart
   }
 }
 
@@ -6036,17 +6049,31 @@ private struct ClipBlock: View, Equatable {
       }
     }
     .accessibilityElement()
-    .accessibilityLabel("Clip \(i + 1), \(String(format: "%.1f", p.length)) seconds" + (muted ? ", muted" : "")
-                        + (p.velocity.map { ", \(Velocity.title($0.kind)) velocity effect" } ?? p.curve.map { ", \(SpeedCurve.title($0.kind)) speed curve" } ?? (p.speed != 1 ? ", \(SpeedSlider.label(p.speed)) speed" : "")) + (p.crop != nil || p.tilt != 0 ? ", cropped" : "") + (p.adjust.isEmpty && p.maps.isEmpty && !p.keyframes.contains { $0.grade?.isEmpty == false } ? "" : ", adjusted") + (p.filter.map { ", filter \($0)" } ?? "") + (p.quality == nil ? "" : ", video quality") + TimelineStrip.beatsLabel(beatCount)
-                        + (p.shownKeyframes.isEmpty ? "" : ", \(p.shownKeyframes.count) keyframe\(p.shownKeyframes.count == 1 ? "" : "s")")
-                        + (graphs ? ", graphs" : "")
-                        + (p.background != nil && p.background?.off != true ? ", background removed" : "")
-                        + ClipAnimationMarks.label(anim)
-                        + (p.ownEffect.map { ", effect " + TimelineEditorModel.effectName($0).name } ?? ""))
+    .accessibilityLabel(pieceA11yLabel)
     .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     .accessibilityAction { model.select(i) }
     .accessibilityAction(named: "Move left") { model.moveClip(i, to: i - 1) }
     .accessibilityAction(named: "Move right") { model.moveClip(i, to: i + 1) }
+  }
+
+  private var pieceA11yLabel: String {
+    var s = "Clip \(i + 1), \(String(format: "%.1f", p.length)) seconds"
+    if muted { s += ", muted" }
+    if let v = p.velocity { s += ", \(Velocity.title(v.kind)) velocity effect" }
+    else if let c = p.curve { s += ", \(SpeedCurve.title(c.kind)) speed curve" }
+    else if p.speed != 1 { s += ", \(SpeedSlider.label(p.speed)) speed" }
+    if p.crop != nil || p.tilt != 0 { s += ", cropped" }
+    let hasGrade = !p.adjust.isEmpty || !p.maps.isEmpty || p.keyframes.contains { $0.grade?.isEmpty == false }
+    if hasGrade { s += ", adjusted" }
+    if let f = p.filter { s += ", filter \(f)" }
+    if p.quality != nil { s += ", video quality" }
+    s += TimelineStrip.beatsLabel(beatCount)
+    if !p.shownKeyframes.isEmpty { s += ", \(p.shownKeyframes.count) keyframe\(p.shownKeyframes.count == 1 ? "" : "s")" }
+    if graphs { s += ", graphs" }
+    if p.background != nil && p.background?.off != true { s += ", background removed" }
+    s += ClipAnimationMarks.label(anim)
+    if let own = p.ownEffect { s += ", effect " + TimelineEditorModel.effectName(own).name }
+    return s
   }
 
   /// A trim handle: drag the clip's edge (a thin white edge rail, with the trim cursor).
@@ -7027,8 +7054,7 @@ private struct TrackBlock: View, Equatable {
     }
     .padding(.horizontal, 1)
     .accessibilityElement()
-    .accessibilityLabel("Audio \(j + 1), \(t.sound.map { SoundLibrary.title($0) + " sound effect" } ?? t.name), \(String(format: "%.1f", t.length)) seconds" + (muted ? ", muted" : "") + (voiceRemoved ? ", Voice removed" : "") + (t.filter != nil ? ", Audio effects" : "") + (t.speed != 1 ? ", " + SpeedSlider.label(t.speed) : "") + (beats.isEmpty ? "" : ", \(beats.count) beat\(beats.count == 1 ? "" : "s")")
-                        + (t.shownKeyframes.isEmpty ? "" : ", \(t.shownKeyframes.count) keyframe\(t.shownKeyframes.count == 1 ? "" : "s")"))
+    .accessibilityLabel(audioA11yLabel)
     #if DEBUG                                              // for the UI tests: its waveform has been read (and where a remade take plays from)
     .accessibilityValue((waveRead ? "waveform" : "") + (t.voiceOf != nil ? String(format: " from %.2f", t.srcIn) : ""))
     #endif
@@ -7103,6 +7129,18 @@ private struct TrackBlock: View, Equatable {
           .padding(.horizontal, 1)
       }
     }
+  }
+
+  private var audioA11yLabel: String {
+    let title = t.sound.map { SoundLibrary.title($0) + " sound effect" } ?? t.name
+    var s = "Audio \(j + 1), \(title), \(String(format: "%.1f", t.length)) seconds"
+    if muted { s += ", muted" }
+    if voiceRemoved { s += ", Voice removed" }
+    if t.filter != nil { s += ", Audio effects" }
+    if t.speed != 1 { s += ", " + SpeedSlider.label(t.speed) }
+    if !beats.isEmpty { s += ", \(beats.count) beat\(beats.count == 1 ? "" : "s")" }
+    if !t.shownKeyframes.isEmpty { s += ", \(t.shownKeyframes.count) keyframe\(t.shownKeyframes.count == 1 ? "" : "s")" }
+    return s
   }
 }
 
