@@ -535,6 +535,10 @@ struct TimelineEditor: View {
       }
     }
     #endif
+  }
+
+  private func withSelectionObservers<Content: View>(_ content: Content) -> some View {
+    content
     .animation(.easeInOut(duration: 0.2), value: textPanelLow)
     .onChange(of: model.recordingStarted) { prompterRun = nil }
     // the HDR switch (the export settings, or the project changed elsewhere): the preview shows the footage as it'll be saved
@@ -574,6 +578,10 @@ struct TimelineEditor: View {
     .modifier(RatioGivesWay(model: model))               // Aspect ratio's row closes for a selection (TimelineAspectRatio)
     .overlay { if model.motionBox { MotionBlurBox(model: model) } }
     .overlay { if model.smoothBox { SmoothSlowMoBox(model: model) } }
+  }
+
+  private func withAudioAndCaptionSheets<Content: View>(_ content: Content) -> some View {
+    content
     .sheet(isPresented: $extracting) {
       AudioExtractPicker(store: model.store, done: { clip, length in extracting = false; model.addExtracted(clip: clip, length: length) },
                          fromPhotos: { file in extracting = false; model.addExtractedSound(file) },
@@ -701,7 +709,7 @@ struct TimelineEditor: View {
   }
 
   var body: some View {
-    withQuickHosts(withMediaAndUtilitySheets(bodyCore))
+    withQuickHosts(withMediaAndUtilitySheets(withAudioAndCaptionSheets(withSelectionObservers(bodyCore))))
     .onChange(of: looks.revision) { model.looksChanged() }   // a look arrived, was renamed or removed: drawn again
     .alert(lookProblemTitle, isPresented: Binding(get: { lookProblem != nil }, set: { if !$0 { lookProblem = nil } })) {
       Button("OK", role: .cancel) {}
