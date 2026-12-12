@@ -538,46 +538,48 @@ struct TimelineEditor: View {
   }
 
   private func withSelectionObservers<Content: View>(_ content: Content) -> some View {
-    content
-    .animation(.easeInOut(duration: 0.2), value: textPanelLow)
-    .onChange(of: model.recordingStarted) { prompterRun = nil }
-    // the HDR switch (the export settings, or the project changed elsewhere): the preview shows the footage as it'll be saved
-    .onChange(of: model.store.settings.savesHDR) { Task { await model.remakePreview() } }
-    .onChange(of: model.selected) { _, picked in selectionMoved(); if let picked { model.dropSnapsUnless(.piece(picked)) } }
-    .onChange(of: model.selectedTrack) { selectionMoved() }
-    .onChange(of: model.selectedText) {
-      selectionMoved()
-      if model.textDraft == nil, textStyling { textStyling = false }                 // Add text from a selected text's tools opens the panel
-      if model.selectedText == nil, textBasic { textBasic = false }
-    }
-    .onChange(of: model.selectedCaption) { selectionMoved(); if !captionList, captionStyling != nil { captionStyling = nil } }
-    // Arrange layers closes when what's picked isn't one of its chips (a clip, a sound, a caption, nothing)
-    .onChange(of: model.selectedLayer) { _, picked in if picked == nil, layersOpen { layersOpen = false } }
-    // an overlay picked, dropped or deleted: its Volume or Blend panel closes with it (its one undo step taken then)
-    // (Layers stays open while an overlay is selected: a chip picks another.) It goes by the overlay's own name, not
-    // its place in the order: a drag to another row, Layers or an undo renumbers the selected overlay, and its open
-    // panel stays on it
-    .onChange(of: model.selectedClipOverlayTagState) {
-      if let panel, Self.closesWithOverlay(panel) { closePanel() } else { selectionMoved() }
-    }
-    // a selected overlay gives way to Text's panel, Record and a transition's panel
-    .onChange(of: textStyling) { if textStyling { leaveOverlay() } }
-    .onChange(of: recording) { if recording { leaveOverlay() } }
-    .onChange(of: model.transitionCut) { if model.transitionCut != nil { leaveOverlay() } }
-    .onChange(of: model.selected) { if model.selected != nil { leaveEffects() } }
-    .onChange(of: model.selectedTrack) { if model.selectedTrack != nil { leaveEffects() } }
-    .onChange(of: model.selectedText) { if model.selectedText != nil { leaveEffects() } }
-    .onChange(of: model.selectedCaption) { if model.selectedCaption != nil { leaveEffects() } }
-    .onChange(of: model.selectedOverlay) {
-      if model.selectedOverlay != nil { leaveEffects() }
-      else { stickerAnimations = false }                                // its Animations close with it
-    }
-    .onChange(of: model.selectedClipOverlay) { if let j = model.selectedClipOverlay { leaveEffects(); model.dropSnapsUnless(.overlay(j)) } }
-    // a block picked: the open panel closes
-    .onChange(of: model.selectedBlock) { if model.selectedBlock != nil { closePanel() } }
-    .modifier(RatioGivesWay(model: model))               // Aspect ratio's row closes for a selection (TimelineAspectRatio)
-    .overlay { if model.motionBox { MotionBlurBox(model: model) } }
-    .overlay { if model.smoothBox { SmoothSlowMoBox(model: model) } }
+    let a = content
+      .animation(.easeInOut(duration: 0.2), value: textPanelLow)
+      .onChange(of: model.recordingStarted) { prompterRun = nil }
+      // the HDR switch (the export settings, or the project changed elsewhere): the preview shows the footage as it'll be saved
+      .onChange(of: model.store.settings.savesHDR) { Task { await model.remakePreview() } }
+      .onChange(of: model.selected) { _, picked in selectionMoved(); if let picked { model.dropSnapsUnless(.piece(picked)) } }
+      .onChange(of: model.selectedTrack) { selectionMoved() }
+      .onChange(of: model.selectedText) {
+        selectionMoved()
+        if model.textDraft == nil, textStyling { textStyling = false }                 // Add text from a selected text's tools opens the panel
+        if model.selectedText == nil, textBasic { textBasic = false }
+      }
+      .onChange(of: model.selectedCaption) { selectionMoved(); if !captionList, captionStyling != nil { captionStyling = nil } }
+    let b = a
+      // Arrange layers closes when what's picked isn't one of its chips (a clip, a sound, a caption, nothing)
+      .onChange(of: model.selectedLayer) { _, picked in if picked == nil, layersOpen { layersOpen = false } }
+      // an overlay picked, dropped or deleted: its Volume or Blend panel closes with it (its one undo step taken then)
+      // (Layers stays open while an overlay is selected: a chip picks another.) It goes by the overlay's own name, not
+      // its place in the order: a drag to another row, Layers or an undo renumbers the selected overlay, and its open
+      // panel stays on it
+      .onChange(of: model.selectedClipOverlayTagState) {
+        if let panel, Self.closesWithOverlay(panel) { closePanel() } else { selectionMoved() }
+      }
+      // a selected overlay gives way to Text's panel, Record and a transition's panel
+      .onChange(of: textStyling) { if textStyling { leaveOverlay() } }
+      .onChange(of: recording) { if recording { leaveOverlay() } }
+      .onChange(of: model.transitionCut) { if model.transitionCut != nil { leaveOverlay() } }
+      .onChange(of: model.selected) { if model.selected != nil { leaveEffects() } }
+      .onChange(of: model.selectedTrack) { if model.selectedTrack != nil { leaveEffects() } }
+    return b
+      .onChange(of: model.selectedText) { if model.selectedText != nil { leaveEffects() } }
+      .onChange(of: model.selectedCaption) { if model.selectedCaption != nil { leaveEffects() } }
+      .onChange(of: model.selectedOverlay) {
+        if model.selectedOverlay != nil { leaveEffects() }
+        else { stickerAnimations = false }                                // its Animations close with it
+      }
+      .onChange(of: model.selectedClipOverlay) { if let j = model.selectedClipOverlay { leaveEffects(); model.dropSnapsUnless(.overlay(j)) } }
+      // a block picked: the open panel closes
+      .onChange(of: model.selectedBlock) { if model.selectedBlock != nil { closePanel() } }
+      .modifier(RatioGivesWay(model: model))               // Aspect ratio's row closes for a selection (TimelineAspectRatio)
+      .overlay { if model.motionBox { MotionBlurBox(model: model) } }
+      .overlay { if model.smoothBox { SmoothSlowMoBox(model: model) } }
   }
 
   private func withAudioAndCaptionSheets<Content: View>(_ content: Content) -> some View {
