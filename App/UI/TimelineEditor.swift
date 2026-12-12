@@ -628,6 +628,10 @@ struct TimelineEditor: View {
     } message: {
       Text("Current captions will be deleted.")
     }
+  }
+
+  private func withMediaAndUtilitySheets<Content: View>(_ content: Content) -> some View {
+    content
     .sheet(isPresented: $addingMedia) {
       ReplacePicker(store: model.store, length: 0, adding: true, doneMany: { picks in addingMedia = false; Task { await model.addClips(picks) } }, library: model.cut.shape,
                     libraryFollowsPicks: model.cut.pieces.isEmpty && model.takesFirstShape,
@@ -697,7 +701,7 @@ struct TimelineEditor: View {
   }
 
   var body: some View {
-    withQuickHosts(bodyCore)
+    withQuickHosts(withMediaAndUtilitySheets(bodyCore))
     .onChange(of: looks.revision) { model.looksChanged() }   // a look arrived, was renamed or removed: drawn again
     .alert(lookProblemTitle, isPresented: Binding(get: { lookProblem != nil }, set: { if !$0 { lookProblem = nil } })) {
       Button("OK", role: .cancel) {}
@@ -6071,6 +6075,7 @@ private struct ClipBlock: View, Equatable {
     if !p.shownKeyframes.isEmpty { s += ", \(p.shownKeyframes.count) keyframe\(p.shownKeyframes.count == 1 ? "" : "s")" }
     if graphs { s += ", graphs" }
     if p.background != nil && p.background?.off != true { s += ", background removed" }
+    let anim = ClipAnimations.marks(enter: p.enter, exit: p.exit, combo: p.combo, length: p.length)
     s += ClipAnimationMarks.label(anim)
     if let own = p.ownEffect { s += ", effect " + TimelineEditorModel.effectName(own).name }
     return s

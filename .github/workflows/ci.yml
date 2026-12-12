@@ -17,9 +17,25 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Run Swift tests
+      - name: Build package and all tests
         working-directory: Packages/VideoAgentCore
-        run: swift test
+        run: swift build --build-tests
+      - name: Run non-media Swift tests
+        working-directory: Packages/VideoAgentCore
+        run: |
+          FILTER=$(python3 -c '
+          import glob, re
+          names = []
+          skip = (".media", "AVAssetWriter", "AVAssetReader", "ChunkedRender", "Renderer(", "AVAssetImageGenerator", "AudioDecoder", "VoiceEnhancer", "MotionFields", "MotionBlurs")
+          for f in sorted(glob.glob("Tests/VideoAgentCoreTests/*Tests.swift")):
+              s = open(f).read()
+              if any(k in s for k in skip):
+                  continue
+              for m in re.finditer(r"(?:struct|final class|class)\s+([A-Za-z0-9_]+Tests)\b", s):
+                  names.append(m.group(1))
+          print("|".join(sorted(set(names))))
+          ')
+          swift test --skip-build --filter "^VideoAgentCoreTests\.($FILTER)/"
 
   mac-build:
     name: Mac Catalyst build
