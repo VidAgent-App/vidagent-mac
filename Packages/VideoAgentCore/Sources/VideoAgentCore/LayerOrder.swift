@@ -141,8 +141,8 @@ public enum LayerOrder {
         n += 1
         return front.map { Double($0) + 0.5 + 0.001 * Double(n) } ?? Double(back) - 1 + 0.001 * Double(n)
       }
-      // the kind in its own list's order, in the places its keys give it
-      for (at, key) in keys.sorted().enumerated() { all.append((key, r, at)) }
+      // each item keeps its own layer key; ties preserve its kind's list order via `at`
+      for (at, key) in keys.enumerated() { all.append((key, r, at)) }
     }
     if let cap = captions {
       if let l = cap {

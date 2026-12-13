@@ -99,6 +99,52 @@ struct CaptionsLayerOrderTests {
     #expect(side.r > 0.65 && side.g < 0.25)
   }
 
+  @Test("LayerOrder.merged preserves each item's own layer when lower-layer text comes after higher-layer texts")
+  func lowerLayerTextAfterHigherLayerTextsStaysBehindCutout() {
+    // Repro 3-layer-text-in-front.json: 12 texts at layers 4..6 followed by NEW SMILE at index 12 with layer 1,
+    // plus flash overlay at index 0 (layer 3) and person cut-out overlay at index 1 (layer 2).
+    let texts: [Int?] = [4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 6, 6, 1]
+    let overlays: [Int?] = [3, 2]
+    let order = LayerOrder.merged(overlays: overlays, texts: texts, stickers: [])
+
+    guard let newSmilePos = order.firstIndex(of: .text(12)),
+          let cutoutPos = order.firstIndex(of: .clipOverlay(1)),
+          let flashPos = order.firstIndex(of: .clipOverlay(0)),
+          let firstUpperTextPos = order.firstIndex(of: .text(0)) else {
+      Issue.record("Missing expected items in drawn order: \(order)")
+      return
+    }
+    #expect(newSmilePos < cutoutPos)
+    #expect(cutoutPos < flashPos)
+    #expect(flashPos < firstUpperTextPos)
+  }
+
+  @Test("VARenderCLI font resolver loads families from font-library.json catalogs")
+  func vaRenderFontResolverReadsFontLibraryManifest() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("va-font-lib-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+
+    try Data("stub".utf8).write(to: dir.appendingPathComponent("BodoniModa.woff2"))
+    try Data("stub".utf8).write(to: dir.appendingPathComponent("AbrilFatface-400.woff2"))
+    let manifest = """
+    {"families":[
+      {"family":"Bodoni Moda","faces":[{"file":"BodoniModa.woff2","weight":"400 900","style":"normal"}]},
+      {"family":"Abril Fatface","faces":[{"file":"AbrilFatface-400.woff2","weight":"400","style":"normal"}]}
+    ]}
+    """
+    try manifest.write(to: dir.appendingPathComponent("font-library.json"), atomically: true, encoding: .utf8)
+
+    let resolver = VARenderCLI.makeFontResolver(explicitDir: dir.path, searchRoots: [])
+    let bodoni = resolver("Bodoni Moda")
+    #expect(bodoni?.files.first?.lastPathComponent == "BodoniModa.woff2")
+    #expect(bodoni?.weight == 700)
+
+    let abril = resolver("Abril Fatface")
+    #expect(abril?.files.first?.lastPathComponent == "AbrilFatface-400.woff2")
+    #expect(abril?.weight == nil)
+  }
+
   private func writePNG(width: Int, height: Int, to url: URL, draw: (CGContext) -> Void) throws {
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
     let ctx = CGContext(
