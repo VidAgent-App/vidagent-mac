@@ -88,7 +88,11 @@ public enum ClipAnimations {
     return combos.contains { $0.id == kind }
   }
   public static func isBasic(_ kind: String) -> Bool { CoreExtensions.clipAnimations.isBasic(kind) }
-  public static func movesAnOverlay(_ kind: String) -> Bool { isCombo(kind) && !isBasic(kind) }
+  /// Whether a Combo shows on an upper-track clip, which is drawn from the move alone (its size, place, turn, mirror and
+  /// opacity). The built-in ones all do; a registered one says for itself (one that is only light or tiles doesn't).
+  public static func movesAnOverlay(_ kind: String) -> Bool {
+    isCombo(kind) && (!isBasic(kind) || CoreExtensions.clipAnimations.movesAnOverlay(kind))
+  }
 
   public static func combo(_ kind: String, at elapsed: Double, length: Double) -> State? {
     guard isCombo(kind), length > 0 else { return nil }
@@ -199,7 +203,7 @@ public enum ClipAnimations {
     guard enter != nil || exit != nil, length > 0 else { return nil }
     let (inDur, outDur) = durations(enter: enter, exit: exit, length: length)
     if let enter, elapsed < inDur { return isPreset(enter.kind) ? State() : state(enter.kind, elapsed / inDur, out: false) }
-    if let exit, length - elapsed < outDur { return isPreset(exit.kind) ? State() : state(exit.kind, (length - elapsed) / outDur, out: true) }
+    if let exit, length - elapsed < outDur, !isPreset(exit.kind) { return state(exit.kind, (length - elapsed) / outDur, out: true) }
     return nil
   }
 
