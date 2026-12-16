@@ -2856,8 +2856,6 @@ private struct MacLookTile<Card: View>: View {
   @ViewBuilder let card: () -> Card
 
   var body: some View {
-    let hit: CGFloat = 24
-    let dot: CGFloat = 18
     Button(action: tryIt) { card() }
       .buttonStyle(.plain)
       .accessibilityIdentifier("mac.try.\(id)")
@@ -2865,24 +2863,33 @@ private struct MacLookTile<Card: View>: View {
       .accessibilityValue(trying ? "Previewing" : "")
       .accessibilityHint("Plays it on your video. Click again to stop.")
       .help("Click to preview \(title) on your video")
-      .overlay(alignment: thumbHeight == nil ? .bottomTrailing : .topTrailing) {
-        Button(action: add) {
-          Image(systemName: active ? "checkmark" : "plus")
-            .font(.system(size: 8.5, weight: .bold))
-            .foregroundStyle(active || trying ? MacTheme.accentForeground : .white)
-            .frame(width: dot, height: dot)
-            .background(active || trying ? MacTheme.accent : Color.black.opacity(0.6), in: Circle())
-            .overlay(Circle().strokeBorder(Color.white.opacity(0.24), lineWidth: 0.75))
-            .frame(width: hit, height: hit, alignment: .bottomTrailing)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("mac.add.\(id)")
-        .accessibilityLabel("Add \(title)")
-        .help("Add \(title)")
-        .padding(.top, thumbHeight.map { max(0, $0 - hit - 4) } ?? 0)
-        .padding(thumbHeight == nil ? [.trailing, .bottom] : [.trailing], 4)
-      }
+      .overlay(alignment: thumbHeight == nil ? .bottomTrailing : .topTrailing) { addButton }
+  }
+
+  /// The + on its corner. (Apart from the card, its colours and paddings worked out first: in one expression Xcode 27.3's
+  /// compiler gives up on it.)
+  private var addButton: some View {
+    let hit: CGFloat = 24, dot: CGFloat = 18
+    let ink: Color = active || trying ? MacTheme.accentForeground : .white
+    let fill: Color = active || trying ? MacTheme.accent : Color.black.opacity(0.6)
+    let top: CGFloat = thumbHeight.map { max(0, $0 - hit - 4) } ?? 0
+    let edges: Edge.Set = thumbHeight == nil ? [.trailing, .bottom] : [.trailing]
+    return Button(action: add) {
+      Image(systemName: active ? "checkmark" : "plus")
+        .font(.system(size: 8.5, weight: .bold))
+        .foregroundStyle(ink)
+        .frame(width: dot, height: dot)
+        .background(fill, in: Circle())
+        .overlay(Circle().strokeBorder(Color.white.opacity(0.24), lineWidth: 0.75))
+        .frame(width: hit, height: hit, alignment: .bottomTrailing)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("mac.add.\(id)")
+    .accessibilityLabel("Add \(title)")
+    .help("Add \(title)")
+    .padding(.top, top)
+    .padding(edges, 4)
   }
 }
 
