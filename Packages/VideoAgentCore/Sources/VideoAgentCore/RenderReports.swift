@@ -47,6 +47,8 @@ public enum RenderReports {
     if let d = try? encoder.encode(s) { try? d.write(to: url, options: .atomic) }
   }
 
+  /// edit-status.json's render state, the rest of it as the folder watch wrote it. Nothing when there's no such file
+  /// (no edit came from the folder).
   public static func markEditStatus(project: URL, render: State, reason: String? = nil, file: String? = nil, now: Date = Date()) {
     let url = editStatusURL(project: project)
     guard let d = try? Data(contentsOf: url), var o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return }
@@ -54,6 +56,7 @@ public enum RenderReports {
     o["renderAt"] = ISO8601DateFormatter().string(from: now)
     o["renderReason"] = reason
     o["renderFile"] = file
+    o["renderError"] = render == .failed ? errorPath : nil
     if let out = try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys]) { try? out.write(to: url, options: .atomic) }
   }
 
@@ -117,6 +120,7 @@ public final class RenderProgressFile: @unchecked Sendable {
   public init(project: URL, started: Date = Date()) {
     self.project = project; self.started = started
     RenderReports.write(.init(state: .rendering, percent: 0, started: started, updated: started), project: project)
+    RenderReports.markEditStatus(project: project, render: .rendering, now: started)
   }
 
   public func update(_ progress: Double, now: Date = Date()) {

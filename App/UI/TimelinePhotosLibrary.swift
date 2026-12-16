@@ -612,8 +612,8 @@ private struct PhotosTile: View {
       } else {
         Button(action: toggle) { PickCircle(number: number) }
           .buttonStyle(.plain)
-          .accessibilityLabel((asset.mediaType == .video ? "Video \(index + 1)" : "Photo \(index + 1)") + (part != nil ? ", trimmed" : ""))
-          .accessibilityValue(number.map(String.init) ?? "")
+          .accessibilityLabel(spokenPick)
+          .accessibilityValue(spoken(number))
           .accessibilityIdentifier("timeline.photosItem.\(index)")
       }
     }
@@ -627,6 +627,13 @@ private struct PhotosTile: View {
       for await image in Self.pictures(library.images, asset, CGSize(width: side, height: side), o) { picture = image }
     }
   }
+
+  // (worked out apart from the tile: inside it, Xcode 27.3's compiler gives up on them)
+  private var spokenPick: String {
+    let what: String = asset.mediaType == .video ? "Video" : "Photo"
+    return "\(what) \(index + 1)\(part != nil ? ", trimmed" : "")"
+  }
+  private func spoken(_ number: Int?) -> String { number.map { String($0) } ?? "" }
 
   /// The tile's picture: a quick one first, then the better one (opportunistic delivery).
   private static func pictures(_ m: PHCachingImageManager, _ a: PHAsset, _ size: CGSize, _ o: PHImageRequestOptions) -> AsyncStream<UIImage> {

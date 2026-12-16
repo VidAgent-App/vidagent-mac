@@ -1265,7 +1265,8 @@ struct MacEditPilotPanel: View {
         HStack(spacing: 6) {
           ForEach(manager.attachments) { item in
             ZStack(alignment: .topTrailing) {
-              Image(uiImage: item.thumbnail)
+              // (an attachment may still be waiting for its picture: an empty tile until it comes)
+              Image(uiImage: (item.thumbnail as UIImage?) ?? UIImage())
                 .resizable()
                 .scaledToFill()
                 .frame(width: 44, height: 44)

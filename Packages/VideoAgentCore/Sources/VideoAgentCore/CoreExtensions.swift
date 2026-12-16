@@ -388,17 +388,21 @@ public enum CoreExtensions {
   public struct ClipAnimationProvider: Sendable {
     public var extraCombos: [ClipAnimations.Combo]
     public var isBasic: @Sendable (String) -> Bool
+    /// Whether a registered combo `isBasic` names shows on an upper-track clip (ClipAnimations.movesAnOverlay).
+    public var movesAnOverlay: @Sendable (String) -> Bool
     public var basicComboState: @Sendable (String, Double, Double) -> ClipAnimations.State?
     public var drawMore: @Sendable (CIImage, ClipAnimations.State, CGAffineTransform, CGSize) -> CIImage?
 
     public init(
       extraCombos: [ClipAnimations.Combo] = [],
       isBasic: @escaping @Sendable (String) -> Bool = { _ in false },
+      movesAnOverlay: @escaping @Sendable (String) -> Bool = { _ in false },
       basicComboState: @escaping @Sendable (String, Double, Double) -> ClipAnimations.State? = { _, _, _ in nil },
       drawMore: @escaping @Sendable (CIImage, ClipAnimations.State, CGAffineTransform, CGSize) -> CIImage? = { _, _, _, _ in nil }
     ) {
       self.extraCombos = extraCombos
       self.isBasic = isBasic
+      self.movesAnOverlay = movesAnOverlay
       self.basicComboState = basicComboState
       self.drawMore = drawMore
     }
